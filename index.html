@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mes Courses" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Mes Courses — Assistant Liste de Courses</title>
+  <!-- Icône SVG intégrée pour écran d'accueil -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
+  <!-- LZ-String pour compression compacte dans l'URL de partage -->
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: #ccfbf1;
+      --primary-text: #0f766e;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(var(--nav-height) + 24px);
+      line-height: 1.4;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn-header {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #fff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn-header:active {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Container */
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .flex-1 { flex: 1 1 180px; }
+    .flex-sm { flex: 0 1 130px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 15px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* Filter Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Category Headers */
+    .category-group {
+      margin-bottom: 16px;
+    }
+
+    .category-header {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary-text);
+      background: var(--primary-soft);
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Item Rows */
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .item-row.selected {
+      border-color: var(--primary);
+      background: #f0fdfa;
+    }
+
+    .item-row.checked {
+      opacity: 0.58;
+      background: var(--surface-alt);
+    }
+
+    .item-row.checked .item-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .item-main {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-custom {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #fff;
+      background: #fff;
+    }
+
+    .item-row.selected .checkbox-custom,
+    .item-row.checked .checkbox-custom {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Quantity Controls */
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:active {
+      background: var(--border);
+    }
+
+    .qty-input {
+      width: 64px !important;
+      padding: 5px 6px !important;
+      text-align: center;
+      font-size: 0.9rem !important;
+      font-weight: 700;
+      border-radius: 8px !important;
+    }
+
+    .qty-badge {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Saved Lists Cards */
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .list-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .list-card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .list-card-sub {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-bar {
+      height: 7px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 12px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .list-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    /* Sticky Action Bar in Builder */
+    .builder-footer {
+      position: sticky;
+      bottom: calc(var(--nav-height) + 8px);
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-item {
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-item .nav-icon {
+      font-size: 1.3rem;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    /* Modal / Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal h3 {
+      margin: 0 0 8px 0;
+      font-size: 1.1rem;
+    }
+
+    .modal p {
+      margin: 0 0 12px 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .emoji {
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛒 Mes Courses</h1>
+    <div class="header-actions">
+      <button class="icon-btn-header" onclick="openImportModal()" title="Importer un lien ou code">📥 Importer</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main>
+    <!-- =========================================================
+         VUE 1 : MES LISTES & MODE COURSES
+    ========================================================== -->
+    <section id="view-lists" class="view active">
+      <!-- Sous-vue : Liste des listes sauvegardées -->
+      <div id="lists-overview">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="margin:0; font-size:1.15rem;">Mes listes enregistrées</h2>
+          <button class="btn btn-primary btn-sm" onclick="startNewList()">+ Nouvelle liste</button>
+        </div>
+        <div id="saved-lists-container"></div>
+      </div>
+
+      <!-- Sous-vue : Mode Courses (Caddie) -->
+      <div id="shopping-mode" style="display:none;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="closeShoppingMode()">← Mes listes</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-soft btn-sm" onclick="editCurrentShoppingList()">✏️ Modifier</button>
+              <button class="btn btn-primary btn-sm" onclick="shareList(activeShoppingListId)">📤 Partager</button>
+            </div>
+          </div>
+          <h2 id="shop-list-title" style="margin:6px 0 2px 0; font-size:1.2rem;"></h2>
+          <div id="shop-list-progress-text" style="font-size:0.85rem; color:var(--text-muted);"></div>
+          <div class="progress-bar">
+            <div id="shop-list-progress-fill" class="progress-fill" style="width:0%"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-warning btn-sm" onclick="resetShoppingChecks()">🔄 RAZ (Tout décocher)</button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleHideChecked()">
+              <span id="toggle-checked-label">👁️ Masquer cochés</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="shop-items-container"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VUE 2 : CRÉATION / ÉDITION DE LISTE
+    ========================================================== -->
+    <section id="view-builder" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span id="builder-heading">Nouvelle liste de courses</span>
+          <button class="btn btn-secondary btn-sm" onclick="startNewList()">Réinitialiser</button>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <input type="text" id="builder-list-name" placeholder="Ex : Courses mercredi soir en speed..." />
+        </div>
+      </div>
+
+      <!-- Ajouter un item à la volée (s'ajoute à la liste ET au catalogue) -->
+      <div class="card">
+        <div class="card-title">⚡ Ajouter un nouvel article (Catalogue + Liste)</div>
+        <div class="form-row">
+          <input type="text" id="quick-item-name" class="flex-1" placeholder="Nom de l'article (ex : Avocats)" />
+          <select id="quick-item-cat" class="flex-sm"></select>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <input type="text" id="quick-item-qty" class="flex-sm" placeholder="Qté (ex : 2, 500g)" value="1" />
+          <button class="btn btn-soft flex-1" onclick="addQuickItemToBuilderAndCatalog()">+ Ajouter à la liste et au catalogue</button>
+        </div>
+      </div>
+
+      <!-- Parcours du catalogue -->
+      <div class="card" style="padding-bottom:8px;">
+        <div class="card-title">Pioche dans ton catalogue</div>
+        <div class="form-row">
+          <input type="text" id="builder-search" placeholder="🔍 Filtrer le catalogue..." oninput="renderBuilderCatalog()" />
+        </div>
+        <div id="builder-category-chips" class="chips"></div>
+        <div id="builder-catalog-container"></div>
+      </div>
+
+      <!-- Barre d'enregistrement collante -->
+      <div class="builder-footer">
+        <div>
+          <strong id="builder-count">0 article</strong>
+          <div style="font-size:0.78rem; color:var(--text-muted);">sélectionné(s)</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="saveBuilderList(false)">💾 Enregistrer</button>
+          <button class="btn btn-primary btn-sm" onclick="saveBuilderList(true)">🛒 Enregistrer & Ouvrir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VUE 3 : CATALOGUE (PRÉ-LISTE PERMANENTE)
+    ========================================================== -->
+    <section id="view-catalog" class="view">
+      <div class="card">
+        <div class="card-title">Ajouter un produit au catalogue</div>
+        <div class="form-row">
+          <input type="text" id="cat-new-name" class="flex-1" placeholder="Nom du produit (ex : Lait demi-écrémé)" />
+          <select id="cat-new-category" class="flex-sm"></select>
+        </div>
+        <div class="form-row" style="margin-bottom:0;">
+          <input type="text" id="cat-new-default-qty" class="flex-sm" placeholder="Qté défaut (ex : 1 pack)" value="1" />
+          <button class="btn btn-primary flex-1" onclick="addCatalogItem()">+ Ajouter au catalogue</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Mon catalogue (<span id="catalog-total-count">0</span>)</span>
+        </div>
+        <div class="form-row">
+          <input type="text" id="catalog-search" placeholder="🔍 Rechercher dans le catalogue..." oninput="renderCatalogView()" />
+        </div>
+        <div id="catalog-category-chips" class="chips"></div>
+        <div id="catalog-list-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navigation basse -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-lists" onclick="switchView('lists')">
+      <span class="nav-icon">📋</span>
+      <span>Mes listes</span>
+    </button>
+    <button class="nav-item" id="nav-builder" onclick="switchView('builder')">
+      <span class="nav-icon">✍️</span>
+      <span>Créer / Éditer</span>
+    </button>
+    <button class="nav-item" id="nav-catalog" onclick="switchView('catalog')">
+      <span class="nav-icon">📦</span>
+      <span>Catalogue</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       MODALE PARTAGE
+  ========================================================== -->
+  <div id="share-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'share-modal')">
+    <div class="modal">
+      <h3>📤 Partager la liste</h3>
+      <p id="share-modal-desc">Envoie ce lien à ta compagne : en l'ouvrant, elle retrouvera la liste exacte avec les quantités et les cases cochées.</p>
+      <div class="form-row">
+        <input type="text" id="share-url-input" readonly onclick="this.select()" />
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button class="btn btn-primary flex-1" onclick="copyShareUrl()">📋 Copier le lien</button>
+        <button class="btn btn-soft flex-1" id="native-share-btn" onclick="triggerNativeShare()">📲 Envoyer (WhatsApp/SMS...)</button>
+      </div>
+      <div style="margin-top:12px; text-align:right;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('share-modal')">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALE IMPORTATION MANUELLE
+  ========================================================== -->
+  <div id="import-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'import-modal')">
+    <div class="modal">
+      <h3>📥 Importer une liste partagée</h3>
+      <p>Colle ici le lien complet reçu par message si tu n'as pas cliqué directement dessus.</p>
+      <textarea id="import-text-input" rows="3" placeholder="https://...#list=..."></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('import-modal')">Annuler</button>
+        <button class="btn btn-primary btn-sm" onclick="handleManualImport()">Importer la liste</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALE CONFLIT D'IMPORTATION
+  ========================================================== -->
+  <div id="conflict-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>🔄 Liste reçue !</h3>
+      <p id="conflict-modal-text"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary" id="conflict-replace-btn">Mettre à jour la liste existante</button>
+        <button class="btn btn-soft" id="conflict-copy-btn">Importer comme nouvelle copie</button>
+        <button class="btn btn-secondary" onclick="closeModal('conflict-modal')">Ignorer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DONNÉES & CONSTANTES
+    ========================================================================== */
+    const STORAGE_KEY = 'mes_courses_app_v1';
+
+    const CATEGORIES = [
+      "Fruits & Légumes",
+      "Produits Frais",
+      "Viandes & Poissons",
+      "Épicerie Salée",
+      "Épicerie Sucrée",
+      "Boissons",
+      "Hygiène & Maison",
+      "Autre"
+    ];
+
+    const DEFAULT_CATALOG = [
+      { id: "c1", name: "Bananes", category: "Fruits & Légumes", defaultQty: "1 régime" },
+      { id: "c2", name: "Pommes", category: "Fruits & Légumes", defaultQty: "6" },
+      { id: "c3", name: "Tomates", category: "Fruits & Légumes", defaultQty: "500g" },
+      { id: "c4", name: "Oignons", category: "Fruits & Légumes", defaultQty: "1 filet" },
+      { id: "c5", name: "Lait demi-écrémé", category: "Produits Frais", defaultQty: "1 pack" },
+      { id: "c6", name: "Œufs", category: "Produits Frais", defaultQty: "12" },
+      { id: "c7", name: "Beurre", category: "Produits Frais", defaultQty: "1" },
+      { id: "c8", name: "Yaourts nature", category: "Produits Frais", defaultQty: "8" },
+      { id: "c9", name: "Crème fraîche", category: "Produits Frais", defaultQty: "1" },
+      { id: "c10", name: "Filets de poulet", category: "Viandes & Poissons", defaultQty: "4" },
+      { id: "c11", name: "Steaks hachés", category: "Viandes & Poissons", defaultQty: "4" },
+      { id: "c12", name: "Pâtes", category: "Épicerie Salée", defaultQty: "2" },
+      { id: "c13", name: "Riz basmati", category: "Épicerie Salée", defaultQty: "1" },
+      { id: "c14", name: "Sauce tomate", category: "Épicerie Salée", defaultQty: "2" },
+      { id: "c15", name: "Huile d'olive", category: "Épicerie Salée", defaultQty: "1" },
+      { id: "c16", name: "Café", category: "Épicerie Sucrée", defaultQty: "1" },
+      { id: "c17", name: "Pain de mie", category: "Épicerie Sucrée", defaultQty: "1" },
+      { id: "c18", name: "Eau minérale", category: "Boissons", defaultQty: "1 pack" },
+      { id: "c19", name: "Papier toilette", category: "Hygiène & Maison", defaultQty: "1" },
+      { id: "c20", name: "Liquide vaisselle", category: "Hygiène & Maison", defaultQty: "1" }
+    ];
+
+    const DEFAULT_LISTS = [
+      {
+        id: "l1",
+        name: "Courses mercredi soir en speed",
+        updatedAt: Date.now(),
+        items: [
+          { catalogId: "c12", name: "Pâtes", category: "Épicerie Salée", qty: "2", checked: false },
+          { catalogId: "c14", name: "Sauce tomate", category: "Épicerie Salée", qty: "2", checked: false },
+          { catalogId: "c10", name: "Filets de poulet", category: "Viandes & Poissons", qty: "4", checked: false },
+          { catalogId: "c1", name: "Bananes", category: "Fruits & Légumes", qty: "1 régime", checked: true }
+        ]
+      }
+    ];
+
+    let appState = {
+      catalog: [],
+      lists: []
+    };
+
+    // États d'interface temporaires
+    let selectedCatalogFilter = "Tous";
+    let selectedBuilderFilter = "Tous";
+    let activeShoppingListId = null;
+    let hideCheckedInShop = false;
+
+    // État du constructeur de liste (Vue 2)
+    let builderState = {
+      editingListId: null,
+      name: "",
+      // Map: catalogId -> { catalogId, name, category, qty, checked }
+      selectedItems: {}
+    };
+
+    let currentSharePayload = { url: "", title: "" };
+
+    /* ==========================================================================
+       2. INITIALISATION & PERSISTANCE
+    ========================================================================== */
+    function uid(prefix = "id") {
+      return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.catalog = Array.isArray(parsed.catalog) ? parsed.catalog : [...DEFAULT_CATALOG];
+          appState.lists = Array.isArray(parsed.lists) ? parsed.lists : [...DEFAULT_LISTS];
+          return;
+        }
+      } catch (e) {
+        console.warn("Erreur lecture localStorage:", e);
+      }
+      appState.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+      appState.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS));
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast("⚠️ Impossible de sauvegarder localement (mode privé ?)");
+      }
+    }
+
+    function populateCategorySelects() {
+      const selects = [document.getElementById("quick-item-cat"), document.getElementById("cat-new-category")];
+      selects.forEach(sel => {
+        sel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION ENTRE VUES
+    ========================================================================== */
+    function switchView(viewName) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+
+      document.getElementById("view-" + viewName).classList.add("active");
+      document.getElementById("nav-" + viewName).classList.add("active");
+
+      if (viewName === "lists") {
+        renderSavedLists();
+        if (activeShoppingListId) {
+          renderShoppingMode();
+        }
+      } else if (viewName === "builder") {
+        renderBuilderView();
+      } else if (viewName === "catalog") {
+        renderCatalogView();
+      }
+    }
+
+    /* ==========================================================================
+       4. VUE 1 : MES LISTES & MODE COURSES
+    ========================================================================== */
+    function renderSavedLists() {
+      const container = document.getElementById("saved-lists-container");
+      if (appState.lists.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state card">
+            <span class="emoji">📝</span>
+            <strong>Aucune liste enregistrée</strong>
+            <p>Crée ta première liste en piochant dans ton catalogue !</p>
+            <button class="btn btn-primary" onclick="startNewList()">+ Créer une liste</button>
+          </div>`;
+        return;
+      }
+
+      // Trier par dernière mise à jour
+      const sorted = [...appState.lists].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      container.innerHTML = sorted.map(list => {
+        const total = list.items.length;
+        const done = list.items.filter(i => i.checked).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const dateStr = list.updatedAt ? new Date(list.updatedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }) : "";
+
+        return `
+          <div class="list-card">
+            <div class="list-card-header">
+              <div>
+                <h3 class="list-card-title">${escapeHtml(list.name)}</h3>
+                <div class="list-card-sub">${total} article(s) • ${done}/${total} dans le caddie ${dateStr ? "• Modifiée le " + dateStr : ""}</div>
+              </div>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="list-actions">
+              <button class="btn btn-primary btn-sm" onclick="openShoppingMode('${list.id}')">🛒 Faire les courses</button>
+              <button class="btn btn-soft btn-sm" onclick="editListInBuilder('${list.id}')">✏️ Modifier</button>
+              <button class="btn btn-secondary btn-sm" onclick="shareList('${list.id}')">📤 Partager</button>
+              <button class="btn btn-secondary btn-sm" onclick="duplicateList('${list.id}')">📄 Dupliquer</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteList('${list.id}')">🗑️</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openShoppingMode(listId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      activeShoppingListId = listId;
+      document.getElementById("lists-overview").style.display = "none";
+      document.getElementById("shopping-mode").style.display = "block";
+      renderShoppingMode();
+    }
+
+    function closeShoppingMode() {
+      activeShoppingListId = null;
+      document.getElementById("shopping-mode").style.display = "none";
+      document.getElementById("lists-overview").style.display = "block";
+      renderSavedLists();
+    }
+
+    function renderShoppingMode() {
+      const list = appState.lists.find(l => l.id === activeShoppingListId);
+      if (!list) {
+        closeShoppingMode();
+        return;
+      }
+
+      document.getElementById("shop-list-title").textContent = list.name;
+      const total = list.items.length;
+      const done = list.items.filter(i => i.checked).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("shop-list-progress-text").textContent = `${done} sur ${total} article(s) dans le caddie (${pct}%)`;
+      document.getElementById("shop-list-progress-fill").style.width = pct + "%";
+      document.getElementById("toggle-checked-label").textContent = hideCheckedInShop ? "👁️ Afficher cochés" : "🙈 Masquer cochés";
+
+      const container = document.getElementById("shop-items-container");
+      if (total === 0) {
+        container.innerHTML = `<div class="empty-state card"><span class="emoji">🛒</span>Cette liste est vide. Clique sur « Modifier » pour ajouter des articles.</div>`;
+        return;
+      }
+
+      // Séparer articles restants (groupés par rayon) et articles déjà dans le caddie
+      const unchecked = list.items.filter(i => !i.checked);
+      const checked = list.items.filter(i => i.checked);
+
+      let html = "";
+
+      // Grouper les non-cochés par rayon selon l'ordre CATEGORIES
+      CATEGORIES.forEach(cat => {
+        const catItems = unchecked.filter(i => (i.category || "Autre") === cat);
+        if (catItems.length === 0) return;
+        html += `<div class="category-group">
+          <div class="category-header"><span>${cat}</span><span>${catItems.length}</span></div>
+          ${catItems.map(item => renderShopItemRow(list.id, item)).join("")}
+        </div>`;
+      });
+
+      // Articles cochés en bas
+      if (checked.length > 0 && !hideCheckedInShop) {
+        html += `<div class="category-group" style="margin-top:20px;">
+          <div class="category-header" style="background:var(--surface-alt); color:var(--text-muted);">
+            <span>✅ Dans le caddie</span><span>${checked.length}</span>
+          </div>
+          ${checked.map(item => renderShopItemRow(list.id, item)).join("")}
+        </div>`;
+      }
+
+      container.innerHTML = html || `<div class="empty-state card"><span class="emoji">🎉</span>Tous les articles sont dans le caddie !</div>`;
+    }
+
+    function renderShopItemRow(listId, item) {
+      return `
+        <div class="item-row ${item.checked ? "checked" : ""}">
+          <div class="item-main" onclick="toggleShopItemCheck('${listId}', '${item.catalogId}')">
+            <div class="checkbox-custom">${item.checked ? "✓" : ""}</div>
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(item.name)}</div>
+              <div class="item-meta">${escapeHtml(item.category || "Autre")}</div>
+            </div>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="stepShopItemQty('${listId}', '${item.catalogId}', -1)" title="Diminuer">−</button>
+            <span class="qty-badge">${escapeHtml(String(item.qty || "1"))}</span>
+            <button class="qty-btn" onclick="stepShopItemQty('${listId}', '${item.catalogId}', 1)" title="Augmenter">+</button>
+          </div>
+        </div>`;
+    }
+
+    function toggleShopItemCheck(listId, catalogId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      const item = list.items.find(i => i.catalogId === catalogId);
+      if (!item) return;
+      item.checked = !item.checked;
+      list.updatedAt = Date.now();
+      saveState();
+      renderShoppingMode();
+    }
+
+    function stepShopItemQty(listId, catalogId, delta) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      const item = list.items.find(i => i.catalogId === catalogId);
+      if (!item) return;
+      item.qty = computeSteppedQty(item.qty, delta);
+      list.updatedAt = Date.now();
+      saveState();
+      renderShoppingMode();
+    }
+
+    function resetShoppingChecks() {
+      const list = appState.lists.find(l => l.id === activeShoppingListId);
+      if (!list) return;
+      if (!confirm("Remettre à zéro toutes les cases cochées de cette liste ?")) return;
+      list.items.forEach(i => i.checked = false);
+      list.updatedAt = Date.now();
+      saveState();
+      renderShoppingMode();
+      showToast("🔄 Liste remise à zéro !");
+    }
+
+    function toggleHideChecked() {
+      hideCheckedInShop = !hideCheckedInShop;
+      renderShoppingMode();
+    }
+
+    function editCurrentShoppingList() {
+      if (activeShoppingListId) {
+        editListInBuilder(activeShoppingListId);
+      }
+    }
+
+    function duplicateList(listId) {
+      const orig = appState.lists.find(l => l.id === listId);
+      if (!orig) return;
+      const copy = {
+        id: uid("l"),
+        name: orig.name + " (copie)",
+        updatedAt: Date.now(),
+        items: orig.items.map(i => ({ ...i, checked: false }))
+      };
+      appState.lists.unshift(copy);
+      saveState();
+      renderSavedLists();
+      showToast("📄 Liste dupliquée !");
+    }
+
+    function deleteList(listId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      if (!confirm(`Supprimer définitivement la liste « ${list.name} » ?`)) return;
+      appState.lists = appState.lists.filter(l => l.id !== listId);
+      saveState();
+      renderSavedLists();
+      showToast("🗑️ Liste supprimée");
+    }
+
+    /* ==========================================================================
+       5. VUE 2 : CONSTRUCTEUR / ÉDITEUR DE LISTE
+    ========================================================================== */
+    function startNewList() {
+      builderState = {
+        editingListId: null,
+        name: "",
+        selectedItems: {}
+      };
+      activeShoppingListId = null;
+      document.getElementById("shopping-mode").style.display = "none";
+      document.getElementById("lists-overview").style.display = "block";
+      switchView("builder");
+    }
+
+    function editListInBuilder(listId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      const map = {};
+      list.items.forEach(item => {
+        map[item.catalogId] = { ...item };
+      });
+      builderState = {
+        editingListId: list.id,
+        name: list.name,
+        selectedItems: map
+      };
+      switchView("builder");
+    }
+
+    function renderBuilderView() {
+      document.getElementById("builder-heading").textContent = builderState.editingListId
+        ? "Modifier la liste"
+        : "Nouvelle liste de courses";
+      const nameInput = document.getElementById("builder-list-name");
+      if (nameInput.value !== builderState.name) {
+        nameInput.value = builderState.name;
+      }
+      nameInput.oninput = (e) => { builderState.name = e.target.value; };
+
+      renderCategoryChips("builder-category-chips", selectedBuilderFilter, (cat) => {
+        selectedBuilderFilter = cat;
+        renderBuilderView();
+      });
+      renderBuilderCatalog();
+      updateBuilderCount();
+    }
+
+    function renderBuilderCatalog() {
+      const search = (document.getElementById("builder-search").value || "").trim().toLowerCase();
+      const container = document.getElementById("builder-catalog-container");
+
+      // Fusionner le catalogue général + éventuels articles déjà dans la liste mais supprimés du catalogue
+      const mergedCatalog = [...appState.catalog];
+      Object.values(builderState.selectedItems).forEach(sel => {
+        if (!mergedCatalog.some(c => c.id === sel.catalogId)) {
+          mergedCatalog.push({
+            id: sel.catalogId,
+            name: sel.name,
+            category: sel.category || "Autre",
+            defaultQty: sel.qty || "1"
+          });
+        }
+      });
+
+      const filtered = mergedCatalog.filter(item => {
+        const matchCat = selectedBuilderFilter === "Tous" || item.category === selectedBuilderFilter;
+        const matchSearch = !search || item.name.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">Aucun article trouvé. Ajoute-le juste au-dessus !</div>`;
+        return;
+      }
+
+      let html = "";
+      CATEGORIES.forEach(cat => {
+        const items = filtered.filter(i => (i.category || "Autre") === cat);
+        if (items.length === 0) return;
+
+        html += `<div class="category-group">
+          <div class="category-header"><span>${cat}</span><span>${items.length}</span></div>
+          ${items.map(item => {
+            const selected = builderState.selectedItems[item.id];
+            const isSel = Boolean(selected);
+            const qtyVal = isSel ? selected.qty : (item.defaultQty || "1");
+            return `
+              <div class="item-row ${isSel ? "selected" : ""}">
+                <div class="item-main" onclick="toggleBuilderItem('${item.id}')">
+                  <div class="checkbox-custom">${isSel ? "✓" : ""}</div>
+                  <div class="item-info">
+                    <div class="item-name">${escapeHtml(item.name)}</div>
+                    <div class="item-meta">Défaut : ${escapeHtml(item.defaultQty || "1")}</div>
+                  </div>
+                </div>
+                ${isSel ? `
+                  <div class="qty-controls">
+                    <button class="qty-btn" onclick="stepBuilderQty('${item.id}', -1)">−</button>
+                    <input type="text" class="qty-input" value="${escapeHtml(String(qtyVal))}" onchange="setBuilderQty('${item.id}', this.value)" />
+                    <button class="qty-btn" onclick="stepBuilderQty('${item.id}', 1)">+</button>
+                  </div>
+                ` : ""}
+              </div>`;
+          }).join("")}
+        </div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function toggleBuilderItem(catalogId) {
+      if (builderState.selectedItems[catalogId]) {
+        delete builderState.selectedItems[catalogId];
+      } else {
+        const catItem = appState.catalog.find(c => c.id === catalogId);
+        if (!catItem) return;
+        builderState.selectedItems[catalogId] = {
+          catalogId: catItem.id,
+          name: catItem.name,
+          category: catItem.category,
+          qty: catItem.defaultQty || "1",
+          checked: false
+        };
+      }
+      renderBuilderCatalog();
+      updateBuilderCount();
+    }
+
+    function stepBuilderQty(catalogId, delta) {
+      const entry = builderState.selectedItems[catalogId];
+      if (!entry) return;
+      entry.qty = computeSteppedQty(entry.qty, delta);
+      renderBuilderCatalog();
+    }
+
+    function setBuilderQty(catalogId, val) {
+      const entry = builderState.selectedItems[catalogId];
+      if (!entry) return;
+      entry.qty = val.trim() || "1";
+    }
+
+    function updateBuilderCount() {
+      const count = Object.keys(builderState.selectedItems).length;
+      document.getElementById("builder-count").textContent = `${count} article${count > 1 ? "s" : ""}`;
+    }
+
+    function addQuickItemToBuilderAndCatalog() {
+      const nameEl = document.getElementById("quick-item-name");
+      const catEl = document.getElementById("quick-item-cat");
+      const qtyEl = document.getElementById("quick-item-qty");
+
+      const name = nameEl.value.trim();
+      const category = catEl.value || "Autre";
+      const qty = qtyEl.value.trim() || "1";
+
+      if (!name) {
+        showToast("⚠️ Saisis un nom d'article");
+        nameEl.focus();
+        return;
+      }
+
+      // Vérifier si l'article existe déjà dans le catalogue (insensible à la casse)
+      let catItem = appState.catalog.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (!catItem) {
+        catItem = {
+          id: uid("c"),
+          name,
+          category,
+          defaultQty: qty
+        };
+        appState.catalog.push(catItem);
+        saveState();
+      }
+
+      // L'ajouter / mettre à jour dans la liste en cours de construction
+      builderState.selectedItems[catItem.id] = {
+        catalogId: catItem.id,
+        name: catItem.name,
+        category: catItem.category,
+        qty,
+        checked: builderState.selectedItems[catItem.id]?.checked || false
+      };
+
+      nameEl.value = "";
+      qtyEl.value = "1";
+      renderBuilderCatalog();
+      updateBuilderCount();
+      showToast(`✅ « ${catItem.name} » ajouté au catalogue et à la liste !`);
+    }
+
+    function saveBuilderList(openAfterSave) {
+      const rawName = (document.getElementById("builder-list-name").value || "").trim();
+      const itemsArray = Object.values(builderState.selectedItems);
+
+      if (itemsArray.length === 0) {
+        showToast("⚠️ Sélectionne au moins un article");
+        return;
+      }
+
+      const finalName = rawName || `Courses du ${new Date().toLocaleDateString("fr-FR")}`;
+      let savedId = builderState.editingListId;
+
+      if (savedId) {
+        const existing = appState.lists.find(l => l.id === savedId);
+        if (existing) {
+          existing.name = finalName;
+          existing.items = itemsArray;
+          existing.updatedAt = Date.now();
+        } else {
+          savedId = uid("l");
+          appState.lists.unshift({ id: savedId, name: finalName, items: itemsArray, updatedAt: Date.now() });
+        }
+      } else {
+        savedId = uid("l");
+        appState.lists.unshift({ id: savedId, name: finalName, items: itemsArray, updatedAt: Date.now() });
+      }
+
+      saveState();
+      showToast("💾 Liste enregistrée !");
+
+      // Réinitialiser le builder pour la prochaine fois
+      builderState = { editingListId: null, name: "", selectedItems: {} };
+
+      switchView("lists");
+      if (openAfterSave) {
+        openShoppingMode(savedId);
+      } else {
+        closeShoppingMode();
+      }
+    }
+
+    /* ==========================================================================
+       6. VUE 3 : CATALOGUE GÉNÉRAL
+    ========================================================================== */
+    function addCatalogItem() {
+      const nameEl = document.getElementById("cat-new-name");
+      const catEl = document.getElementById("cat-new-category");
+      const qtyEl = document.getElementById("cat-new-default-qty");
+
+      const name = nameEl.value.trim();
+      const category = catEl.value || "Autre";
+      const defaultQty = qtyEl.value.trim() || "1";
+
+      if (!name) {
+        showToast("⚠️ Indique le nom du produit");
+        nameEl.focus();
+        return;
+      }
+
+      const exists = appState.catalog.some(c => c.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showToast("ℹ️ Ce produit est déjà dans le catalogue");
+        return;
+      }
+
+      appState.catalog.push({
+        id: uid("c"),
+        name,
+        category,
+        defaultQty
+      });
+
+      saveState();
+      nameEl.value = "";
+      qtyEl.value = "1";
+      renderCatalogView();
+      showToast(`✅ « ${name} » ajouté au catalogue`);
+    }
+
+    function deleteCatalogItem(catalogId) {
+      const item = appState.catalog.find(c => c.id === catalogId);
+      if (!item) return;
+      if (!confirm(`Retirer « ${item.name} » du catalogue ? (Tes listes déjà enregistrées le conserveront)`)) return;
+      appState.catalog = appState.catalog.filter(c => c.id !== catalogId);
+      saveState();
+      renderCatalogView();
+      showToast("🗑️ Produit retiré du catalogue");
+    }
+
+    function editCatalogItem(catalogId) {
+      const item = appState.catalog.find(c => c.id === catalogId);
+      if (!item) return;
+      const newName = prompt("Nouveau nom du produit :", item.name);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      const newQty = prompt("Quantité par défaut :", item.defaultQty || "1");
+      item.name = trimmed;
+      if (newQty !== null && newQty.trim()) {
+        item.defaultQty = newQty.trim();
+      }
+      saveState();
+      renderCatalogView();
+      showToast("✏️ Produit mis à jour");
+    }
+
+    function renderCatalogView() {
+      document.getElementById("catalog-total-count").textContent = appState.catalog.length;
+      renderCategoryChips("catalog-category-chips", selectedCatalogFilter, (cat) => {
+        selectedCatalogFilter = cat;
+        renderCatalogView();
+      });
+
+      const search = (document.getElementById("catalog-search").value || "").trim().toLowerCase();
+      const container = document.getElementById("catalog-list-container");
+
+      const filtered = appState.catalog.filter(item => {
+        const matchCat = selectedCatalogFilter === "Tous" || item.category === selectedCatalogFilter;
+        const matchSearch = !search || item.name.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">Aucun produit dans cette catégorie.</div>`;
+        return;
+      }
+
+      let html = "";
+      CATEGORIES.forEach(cat => {
+        const items = filtered.filter(i => (i.category || "Autre") === cat);
+        if (items.length === 0) return;
+
+        html += `<div class="category-group">
+          <div class="category-header"><span>${cat}</span><span>${items.length}</span></div>
+          ${items.map(item => `
+            <div class="item-row">
+              <div class="item-info">
+                <div class="item-name">${escapeHtml(item.name)}</div>
+                <div class="item-meta">Qté par défaut : ${escapeHtml(item.defaultQty || "1")}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-secondary btn-sm" onclick="editCatalogItem('${item.id}')" title="Renommer">✏️</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCatalogItem('${item.id}')" title="Supprimer">🗑️</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /* ==========================================================================
+       7. PARTAGE & IMPORTATION SANS BASE DE DONNÉES (URL ENCODÉE)
+    ========================================================================== */
+    function encodeListPayload(list) {
+      // Structure compacte pour garder une URL courte
+      const compact = {
+        v: 1,
+        n: list.name,
+        i: list.items.map(item => [
+          item.name,
+          item.category || "Autre",
+          item.qty || "1",
+          item.checked ? 1 : 0
+        ])
+      };
+      const jsonStr = JSON.stringify(compact);
+      if (window.LZString) {
+        return "lz:" + LZString.compressToEncodedURIComponent(jsonStr);
+      }
+      // Fallback Base64 URL-safe compatible UTF-8
+      const utf8Bytes = new TextEncoder().encode(jsonStr);
+      let binStr = "";
+      utf8Bytes.forEach(b => binStr += String.fromCharCode(b));
+      return "b64:" + btoa(binStr).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeListPayload(encoded) {
+      let jsonStr = "";
+      if (encoded.startsWith("lz:") && window.LZString) {
+        jsonStr = LZString.decompressFromEncodedURIComponent(encoded.slice(3));
+      } else if (encoded.startsWith("b64:")) {
+        let b64 = encoded.slice(4).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        jsonStr = new TextDecoder().decode(bytes);
+      } else if (window.LZString) {
+        jsonStr = LZString.decompressFromEncodedURIComponent(encoded);
+      }
+
+      if (!jsonStr) throw new Error("Format invalide");
+      const data = JSON.parse(jsonStr);
+      if (!data || !data.n || !Array.isArray(data.i)) throw new Error("Données corrompues");
+
+      // Reconstruire les items et associer au catalogue local
+      const items = data.i.map(arr => {
+        const [name, category, qty, checkedFlag] = arr;
+        let catItem = appState.catalog.find(c => c.name.toLowerCase() === String(name).toLowerCase());
+        if (!catItem) {
+          catItem = {
+            id: uid("c"),
+            name: String(name),
+            category: CATEGORIES.includes(category) ? category : "Autre",
+            defaultQty: String(qty || "1")
+          };
+          appState.catalog.push(catItem);
+        }
+        return {
+          catalogId: catItem.id,
+          name: catItem.name,
+          category: catItem.category,
+          qty: String(qty || "1"),
+          checked: Boolean(checkedFlag)
+        };
+      });
+
+      return {
+        name: String(data.n),
+        items
+      };
+    }
+
+    function shareList(listId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      const encoded = encodeListPayload(list);
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}#list=${encoded}`;
+
+      currentSharePayload = { url: shareUrl, title: `Liste de courses : ${list.name}` };
+      document.getElementById("share-url-input").value = shareUrl;
+      document.getElementById("native-share-btn").style.display = navigator.share ? "inline-flex" : "none";
+      document.getElementById("share-modal").classList.add("open");
+    }
+
+    function copyShareUrl() {
+      const input = document.getElementById("share-url-input");
+      input.select();
+      navigator.clipboard?.writeText(input.value).then(() => {
+        showToast("📋 Lien copié ! Colle-le dans WhatsApp/SMS");
+      }).catch(() => {
+        document.execCommand("copy");
+        showToast("📋 Lien copié !");
+      });
+    }
+
+    function triggerNativeShare() {
+      if (navigator.share) {
+        navigator.share({
+          title: currentSharePayload.title,
+          text: `Voici ma liste « ${currentSharePayload.title} » :`,
+          url: currentSharePayload.url
+        }).catch(() => {});
+      }
+    }
+
+    function openImportModal() {
+      document.getElementById("import-text-input").value = "";
+      document.getElementById("import-modal").classList.add("open");
+    }
+
+    function handleManualImport() {
+      const raw = (document.getElementById("import-text-input").value || "").trim();
+      if (!raw) return;
+      const match = raw.match(/#list=([^\s&]+)/);
+      const payload = match ? match[1] : raw;
+      closeModal("import-modal");
+      processIncomingListPayload(payload);
+    }
+
+    function checkUrlHashForSharedList() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#list=")) return;
+      const payload = hash.slice(6);
+      // Nettoyer le hash pour éviter de réimporter au rafraîchissement
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      processIncomingListPayload(payload);
+    }
+
+    function processIncomingListPayload(payload) {
+      try {
+        const imported = decodeListPayload(payload);
+        saveState(); // Sauvegarde les éventuels nouveaux articles ajoutés au catalogue
+
+        const existing = appState.lists.find(l => l.name.toLowerCase() === imported.name.toLowerCase());
+        if (existing) {
+          // Demander si on met à jour ou si on crée une copie
+          document.getElementById("conflict-modal-text").textContent =
+            `Tu as déjà une liste nommée « ${existing.name} ». Veux-tu la remplacer avec le statut reçu ou créer une nouvelle liste ?`;
+
+          document.getElementById("conflict-replace-btn").onclick = () => {
+            existing.items = imported.items;
+            existing.updatedAt = Date.now();
+            saveState();
+            closeModal("conflict-modal");
+            switchView("lists");
+            openShoppingMode(existing.id);
+            showToast("✅ Liste mise à jour !");
+          };
+
+          document.getElementById("conflict-copy-btn").onclick = () => {
+            const newId = uid("l");
+            appState.lists.unshift({
+              id: newId,
+              name: imported.name + " (reçue)",
+              items: imported.items,
+              updatedAt: Date.now()
+            });
+            saveState();
+            closeModal("conflict-modal");
+            switchView("lists");
+            openShoppingMode(newId);
+            showToast("✅ Liste importée !");
+          };
+
+          document.getElementById("conflict-modal").classList.add("open");
+        } else {
+          const newId = uid("l");
+          appState.lists.unshift({
+            id: newId,
+            name: imported.name,
+            items: imported.items,
+            updatedAt: Date.now()
+          });
+          saveState();
+          switchView("lists");
+          openShoppingMode(newId);
+          showToast(`📥 Liste « ${imported.name} » importée !`);
+        }
+      } catch (e) {
+        console.error(e);
+        showToast("❌ Lien de liste invalide ou incomplet");
+      }
+    }
+
+    /* ==========================================================================
+       8. UTILITAIRES
+    ========================================================================== */
+    function renderCategoryChips(containerId, activeCat, onSelect) {
+      const container = document.getElementById(containerId);
+      const allCats = ["Tous", ...CATEGORIES];
+      container.innerHTML = allCats.map(cat =>
+        `<button class="chip ${cat === activeCat ? "active" : ""}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+      ).join("");
+      container.querySelectorAll(".chip").forEach(btn => {
+        btn.onclick = () => onSelect(btn.getAttribute("data-cat"));
+      });
+    }
+
+    function computeSteppedQty(currentQty, delta) {
+      const str = String(currentQty || "1").trim();
+      // Détecter un nombre au début (ex: "2", "500g", "1 pack")
+      const match = str.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
+      if (match) {
+        const num = parseFloat(match[1].replace(",", "."));
+        const suffix = match[2] || "";
+        const step = num >= 100 ? 100 : 1;
+        const next = Math.max(step === 100 ? 100 : 1, num + delta * step);
+        return `${next}${suffix}`;
+      }
+      return str;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    /* ==========================================================================
+       9. DÉMARRAGE
+    ========================================================================== */
+    loadState();
+    populateCategorySelects();
+    renderSavedLists();
+    checkUrlHashForSharedList();
+  </script>
+</body>
+</html>
