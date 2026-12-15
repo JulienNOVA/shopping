@@ -115,6 +115,58 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Home / Splash View */
+    .home-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: calc(100vh - var(--nav-height) - 110px);
+      padding: 24px 16px;
+    }
+
+    .home-logo {
+      font-size: 5.2rem;
+      line-height: 1;
+      margin-bottom: 18px;
+      background: var(--primary-soft);
+      width: 132px;
+      height: 132px;
+      border-radius: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 26px rgba(15, 118, 110, 0.16);
+    }
+
+    .home-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 0 0 8px 0;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .home-subtitle {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin: 0 0 28px 0;
+      font-weight: 500;
+    }
+
+    .home-credit {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 28px;
+    }
+
     /* Cards & Forms */
     .card {
       background: var(--surface);
@@ -266,12 +318,32 @@
       letter-spacing: 0.04em;
       color: var(--primary-text);
       background: var(--primary-soft);
-      padding: 6px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .category-header:active {
+      opacity: 0.85;
+    }
+
+    .category-chevron {
+      display: inline-block;
+      margin-right: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .category-group.collapsed .category-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .category-group.collapsed .category-items {
+      display: none;
     }
 
     /* Item Rows */
@@ -581,7 +653,7 @@
 <body>
 
   <header>
-    <h1>🛒 Mes Courses</h1>
+    <h1 onclick="switchView('home')" style="cursor:pointer;">🛒 Mes Courses</h1>
     <div class="header-actions">
       <button class="icon-btn-header" onclick="openImportModal()" title="Importer un lien ou code">📥 Importer</button>
     </div>
@@ -593,7 +665,23 @@
     <!-- =========================================================
          VUE 1 : MES LISTES & MODE COURSES
     ========================================================== -->
-    <section id="view-lists" class="view active">
+        <!-- =========================================================
+         VUE 0 : PAGE D'ACCUEIL
+    ========================================================== -->
+    <section id="view-home" class="view active">
+      <div class="home-hero">
+        <div class="home-logo">🛒</div>
+        <h2 class="home-title">Shopping Web App</h2>
+        <p class="home-subtitle">Ma liste de course simplifiée</p>
+        <div class="home-credit">Edited by JLN</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%; max-width:340px;">
+          <button class="btn btn-primary btn-block" onclick="switchView('lists')">📋 Accéder à mes listes</button>
+          <button class="btn btn-soft btn-block" onclick="startNewList()">✍️ Créer une nouvelle liste</button>
+        </div>
+      </div>
+    </section>
+
+<section id="view-lists" class="view">
       <!-- Sous-vue : Liste des listes sauvegardées -->
       <div id="lists-overview">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -712,7 +800,7 @@
 
   <!-- Navigation basse -->
   <nav class="bottom-nav">
-    <button class="nav-item active" id="nav-lists" onclick="switchView('lists')">
+    <button class="nav-item" id="nav-lists" onclick="switchView('lists')">
       <span class="nav-icon">📋</span>
       <span>Mes listes</span>
     </button>
@@ -1130,6 +1218,8 @@
     // États d'interface temporaires
     let selectedCatalogFilter = "Tous";
     let selectedBuilderFilter = "Tous";
+    let expandedCatalogCategories = new Set(); // Par défaut vide => toutes les catégories masquées
+    let expandedBuilderCategories = new Set(); // Par défaut vide => toutes les catégories masquées
     let activeShoppingListId = null;
     let hideCheckedInShop = false;
 
@@ -1494,8 +1584,14 @@
         const items = filtered.filter(i => (i.category || "Autre") === cat);
         if (items.length === 0) return;
 
-        html += `<div class="category-group">
-          <div class="category-header"><span>${cat}</span><span>${items.length}</span></div>
+        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat);
+
+        html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
+          <div class="category-header" onclick="toggleBuilderCategory('${cat.replace(/'/g, "\'")}')">
+            <span><span class="category-chevron">▼</span>${cat}</span>
+            <span>${items.length}</span>
+          </div>
+          <div class="category-items">
           ${items.map(item => {
             const selected = builderState.selectedItems[item.id];
             const isSel = Boolean(selected);
@@ -1518,6 +1614,7 @@
                 ` : ""}
               </div>`;
           }).join("")}
+          </div>
         </div>`;
       });
 
@@ -1734,6 +1831,24 @@
       }
     }
 
+    function toggleCatalogCategory(cat) {
+      if (expandedCatalogCategories.has(cat)) {
+        expandedCatalogCategories.delete(cat);
+      } else {
+        expandedCatalogCategories.add(cat);
+      }
+      renderCatalogView();
+    }
+
+    function toggleBuilderCategory(cat) {
+      if (expandedBuilderCategories.has(cat)) {
+        expandedBuilderCategories.delete(cat);
+      } else {
+        expandedBuilderCategories.add(cat);
+      }
+      renderBuilderCatalog();
+    }
+
     function renderCatalogView() {
       document.getElementById("catalog-total-count").textContent = appState.catalog.length;
       renderCategoryChips("catalog-category-chips", selectedCatalogFilter, (cat) => {
@@ -1760,8 +1875,14 @@
         const items = filtered.filter(i => (i.category || "Autre") === cat);
         if (items.length === 0) return;
 
-        html += `<div class="category-group">
-          <div class="category-header"><span>${cat}</span><span>${items.length}</span></div>
+        const isExpanded = search.length > 0 || selectedCatalogFilter !== "Tous" || expandedCatalogCategories.has(cat);
+
+        html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
+          <div class="category-header" onclick="toggleCatalogCategory('${cat.replace(/'/g, "\'")}')">
+            <span><span class="category-chevron">▼</span>${cat}</span>
+            <span>${items.length}</span>
+          </div>
+          <div class="category-items">
           ${items.map(item => `
             <div class="item-row">
               <div class="item-info">
@@ -1774,6 +1895,7 @@
               </div>
             </div>
           `).join("")}
+          </div>
         </div>`;
       });
 
