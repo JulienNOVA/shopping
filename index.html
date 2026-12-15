@@ -25,6 +25,10 @@
       --primary-hover: #115e59;
       --primary-soft: #ccfbf1;
       --primary-text: #0f766e;
+      --primary-shadow: rgba(15, 118, 110, 0.16);
+      --row-selected-bg: #f0fdfa;
+      --toast-bg: #0f172a;
+      --toast-text: #ffffff;
       --danger: #dc2626;
       --danger-soft: #fee2e2;
       --warning: #d97706;
@@ -34,6 +38,10 @@
       --radius: 14px;
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       --nav-height: 68px;
+    }
+
+    body[data-mode="dark"] {
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
     }
 
     * {
@@ -138,7 +146,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 26px rgba(15, 118, 110, 0.16);
+      box-shadow: 0 10px 26px var(--primary-shadow);
     }
 
     .home-title {
@@ -251,7 +259,7 @@
 
     .express-result-item:hover,
     .express-result-item:active {
-      background: #f0fdfa;
+      background: var(--row-selected-bg);
     }
 
     .express-no-match {
@@ -455,7 +463,7 @@
 
     .item-row.selected {
       border-color: var(--primary);
-      background: #f0fdfa;
+      background: var(--row-selected-bg);
     }
 
     .item-row.checked {
@@ -481,15 +489,15 @@
       width: 24px;
       height: 24px;
       border-radius: 7px;
-      border: 2px solid #94a3b8;
+      border: 2px solid var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       font-weight: 800;
       font-size: 0.9rem;
-      color: #fff;
-      background: #fff;
+      color: var(--surface);
+      background: var(--surface);
     }
 
     .item-row.selected .checkbox-custom,
@@ -571,8 +579,8 @@
     }
 
     .list-card.suggested {
-      background: #fafefe;
-      border-color: #cbd5e1;
+      background: var(--row-selected-bg);
+      border-color: var(--border);
     }
 
     .list-card-header {
@@ -721,8 +729,8 @@
       top: 70px;
       left: 50%;
       transform: translateX(-50%) translateY(-12px);
-      background: #0f172a;
-      color: #fff;
+      background: var(--toast-bg);
+      color: var(--toast-text);
       padding: 10px 16px;
       border-radius: 999px;
       font-size: 0.88rem;
@@ -783,6 +791,76 @@
       margin-bottom: 8px;
       display: block;
     }
+
+    /* Customize Modal */
+    .mode-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-option-btn {
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .mode-option-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .theme-swatch-card {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      transition: transform 0.08s, border-color 0.15s;
+    }
+
+    .theme-swatch-card:active {
+      transform: scale(0.98);
+    }
+
+    .theme-swatch-card.active {
+      border-color: var(--primary);
+      background: var(--row-selected-bg);
+    }
+
+    .theme-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 0 1px var(--border);
+    }
   </style>
 </head>
 <body>
@@ -790,6 +868,7 @@
   <header>
     <h1 onclick="switchView('home')" title="Retour à l'accueil">🛒 Mes Courses</h1>
     <div class="header-actions">
+      <button class="icon-btn-header" onclick="openCustomizeModal()" title="Personnaliser le thème">🎨 Personnaliser</button>
       <button class="icon-btn-header" onclick="openImportModal()" title="Importer un lien ou code">📥 Importer</button>
     </div>
   </header>
@@ -997,7 +1076,9 @@
         <div class="form-row">
           <input type="text" id="catalog-search" placeholder="🔍 Rechercher dans le catalogue..." oninput="renderCatalogView()" />
         </div>
-        <div id="catalog-category-chips" class="chips"></div>
+        <div class="form-row" style="margin-bottom:10px;">
+          <select id="catalog-category-select" aria-label="Filtrer par catégorie"></select>
+        </div>
         <div id="catalog-list-container"></div>
       </div>
     </section>
@@ -1020,6 +1101,30 @@
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button class="btn btn-secondary btn-sm" onclick="closeModal('new-item-modal')">Annuler</button>
         <button class="btn btn-primary btn-sm" onclick="confirmCreateItemFromExpressModal()">+ Créer et ajouter à la liste</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALE PERSONNALISATION DU THÈME
+  ========================================================== -->
+  <div id="customize-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'customize-modal')">
+    <div class="modal">
+      <h3>🎨 Personnaliser l'apparence</h3>
+      <p>Choisis le mode clair ou sombre ainsi qu'une palette de couleurs.</p>
+
+      <div style="font-size:0.84rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Luminosité</div>
+      <div class="mode-switch-row">
+        <button type="button" class="mode-option-btn" id="mode-btn-light" onclick="setThemeMode('light')">☀️ Clair</button>
+        <button type="button" class="mode-option-btn" id="mode-btn-dark" onclick="setThemeMode('dark')">🌙 Sombre</button>
+      </div>
+
+      <div style="font-size:0.84rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Couleurs suggérées</div>
+      <div class="theme-grid" id="theme-palette-grid"></div>
+
+      <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:12px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetThemeCustomization()">↺ Réinitialiser</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('customize-modal')">Fermer</button>
       </div>
     </div>
   </div>
@@ -1597,7 +1702,9 @@
             myListsCollapsed: Boolean(parsed.ui?.myListsCollapsed),
             suggestedListsCollapsed: Boolean(parsed.ui?.suggestedListsCollapsed),
             expandedCatalogCats: Array.isArray(parsed.ui?.expandedCatalogCats) ? parsed.ui.expandedCatalogCats : [],
-            expandedBuilderCats: Array.isArray(parsed.ui?.expandedBuilderCats) ? parsed.ui.expandedBuilderCats : []
+            expandedBuilderCats: Array.isArray(parsed.ui?.expandedBuilderCats) ? parsed.ui.expandedBuilderCats : [],
+            themeMode: parsed.ui?.themeMode === "dark" ? "dark" : "light",
+            colorTheme: COLOR_THEMES[parsed.ui?.colorTheme] ? parsed.ui.colorTheme : "green"
           };
           ensureCatalogBackupList();
           syncExpandedSetsFromState();
@@ -2673,7 +2780,7 @@
 
     function renderCatalogView() {
       document.getElementById("catalog-total-count").textContent = appState.catalog.length;
-      renderCategoryChips("catalog-category-chips", selectedCatalogFilter, (cat) => {
+      renderCategorySelect("catalog-category-select", selectedCatalogFilter, (cat) => {
         selectedCatalogFilter = cat;
         renderCatalogView();
       });
@@ -2999,8 +3106,295 @@
     }
 
     /* ==========================================================================
+       7B. PERSONNALISATION DU THÈME (CLAIR / SOMBRE + PALETTES)
+    ========================================================================== */
+    const COLOR_THEMES = {
+      green: {
+        id: "green",
+        label: "Vert forêt",
+        swatch: "#0f766e",
+        light: {
+          bg: "#f8fafc",
+          surface: "#ffffff",
+          surfaceAlt: "#f1f5f9",
+          border: "#e2e8f0",
+          text: "#0f172a",
+          textMuted: "#64748b",
+          primary: "#0f766e",
+          primaryHover: "#115e59",
+          primarySoft: "#ccfbf1",
+          primaryText: "#0f766e",
+          primaryShadow: "rgba(15, 118, 110, 0.16)",
+          rowSelectedBg: "#f0fdfa",
+          toastBg: "#0f172a",
+          toastText: "#ffffff"
+        },
+        dark: {
+          bg: "#091211",
+          surface: "#101e1c",
+          surfaceAlt: "#172b28",
+          border: "#233f3b",
+          text: "#ecfdf5",
+          textMuted: "#94a3b8",
+          primary: "#14b8a6",
+          primaryHover: "#0d9488",
+          primarySoft: "#134e4a",
+          primaryText: "#5eead4",
+          primaryShadow: "rgba(20, 184, 166, 0.22)",
+          rowSelectedBg: "#112926",
+          toastBg: "#ecfdf5",
+          toastText: "#091211"
+        }
+      },
+      blue: {
+        id: "blue",
+        label: "Bleu océan",
+        swatch: "#1d4ed8",
+        light: {
+          bg: "#f8fafc",
+          surface: "#ffffff",
+          surfaceAlt: "#eff6ff",
+          border: "#dbeafe",
+          text: "#0f172a",
+          textMuted: "#64748b",
+          primary: "#1d4ed8",
+          primaryHover: "#1e40af",
+          primarySoft: "#dbeafe",
+          primaryText: "#1d4ed8",
+          primaryShadow: "rgba(29, 78, 216, 0.16)",
+          rowSelectedBg: "#eff6ff",
+          toastBg: "#0f172a",
+          toastText: "#ffffff"
+        },
+        dark: {
+          bg: "#090f1d",
+          surface: "#101a30",
+          surfaceAlt: "#182645",
+          border: "#253963",
+          text: "#eff6ff",
+          textMuted: "#94a3b8",
+          primary: "#3b82f6",
+          primaryHover: "#2563eb",
+          primarySoft: "#1e3a8a",
+          primaryText: "#93c5fd",
+          primaryShadow: "rgba(59, 130, 246, 0.22)",
+          rowSelectedBg: "#122242",
+          toastBg: "#eff6ff",
+          toastText: "#090f1d"
+        }
+      },
+      red: {
+        id: "red",
+        label: "Rouge tomate",
+        swatch: "#dc2626",
+        light: {
+          bg: "#fffafa",
+          surface: "#ffffff",
+          surfaceAlt: "#fef2f2",
+          border: "#fee2e2",
+          text: "#18181b",
+          textMuted: "#71717a",
+          primary: "#dc2626",
+          primaryHover: "#b91c1c",
+          primarySoft: "#fee2e2",
+          primaryText: "#b91c1c",
+          primaryShadow: "rgba(220, 38, 38, 0.16)",
+          rowSelectedBg: "#fef2f2",
+          toastBg: "#18181b",
+          toastText: "#ffffff"
+        },
+        dark: {
+          bg: "#160a0a",
+          surface: "#231111",
+          surfaceAlt: "#331717",
+          border: "#4c2222",
+          text: "#fef2f2",
+          textMuted: "#a1a1aa",
+          primary: "#ef4444",
+          primaryHover: "#dc2626",
+          primarySoft: "#7f1d1d",
+          primaryText: "#fca5a5",
+          primaryShadow: "rgba(239, 68, 68, 0.22)",
+          rowSelectedBg: "#2b1313",
+          toastBg: "#fef2f2",
+          toastText: "#160a0a"
+        }
+      },
+      pink: {
+        id: "pink",
+        label: "Rose framboise",
+        swatch: "#db2777",
+        light: {
+          bg: "#fffafd",
+          surface: "#ffffff",
+          surfaceAlt: "#fdf2f8",
+          border: "#fce7f3",
+          text: "#1f131a",
+          textMuted: "#786670",
+          primary: "#db2777",
+          primaryHover: "#be185d",
+          primarySoft: "#fce7f3",
+          primaryText: "#be185d",
+          primaryShadow: "rgba(219, 39, 119, 0.16)",
+          rowSelectedBg: "#fdf2f8",
+          toastBg: "#1f131a",
+          toastText: "#ffffff"
+        },
+        dark: {
+          bg: "#170912",
+          surface: "#25101d",
+          surfaceAlt: "#351629",
+          border: "#4f203d",
+          text: "#fdf2f8",
+          textMuted: "#a8929e",
+          primary: "#ec4899",
+          primaryHover: "#db2777",
+          primarySoft: "#831843",
+          primaryText: "#f9a8d4",
+          primaryShadow: "rgba(236, 72, 153, 0.22)",
+          rowSelectedBg: "#2c1222",
+          toastBg: "#fdf2f8",
+          toastText: "#170912"
+        }
+      },
+      yellow: {
+        id: "yellow",
+        label: "Jaune miel",
+        swatch: "#ca8a04",
+        light: {
+          bg: "#fffdf7",
+          surface: "#ffffff",
+          surfaceAlt: "#fefce8",
+          border: "#fef08a",
+          text: "#1c1917",
+          textMuted: "#78716c",
+          primary: "#ca8a04",
+          primaryHover: "#a16207",
+          primarySoft: "#fef9c3",
+          primaryText: "#854d0e",
+          primaryShadow: "rgba(202, 138, 4, 0.16)",
+          rowSelectedBg: "#fefce8",
+          toastBg: "#1c1917",
+          toastText: "#ffffff"
+        },
+        dark: {
+          bg: "#151107",
+          surface: "#221b0b",
+          surfaceAlt: "#312710",
+          border: "#493916",
+          text: "#fefce8",
+          textMuted: "#a8a29e",
+          primary: "#eab308",
+          primaryHover: "#ca8a04",
+          primarySoft: "#713f12",
+          primaryText: "#fde047",
+          primaryShadow: "rgba(234, 179, 8, 0.22)",
+          rowSelectedBg: "#29200d",
+          toastBg: "#fefce8",
+          toastText: "#151107"
+        }
+      }
+    };
+
+    function getThemeSettings() {
+      appState.ui = appState.ui || {};
+      const mode = appState.ui.themeMode === "dark" ? "dark" : "light";
+      const paletteId = COLOR_THEMES[appState.ui.colorTheme] ? appState.ui.colorTheme : "green";
+      return { mode, paletteId };
+    }
+
+    function applyThemeSettings() {
+      const { mode, paletteId } = getThemeSettings();
+      const paletteObj = COLOR_THEMES[paletteId] || COLOR_THEMES.green;
+      const vars = paletteObj[mode] || paletteObj.light;
+      const root = document.documentElement;
+
+      document.body.setAttribute("data-mode", mode);
+      document.body.setAttribute("data-theme", paletteId);
+
+      root.style.setProperty("--bg", vars.bg);
+      root.style.setProperty("--surface", vars.surface);
+      root.style.setProperty("--surface-alt", vars.surfaceAlt);
+      root.style.setProperty("--border", vars.border);
+      root.style.setProperty("--text", vars.text);
+      root.style.setProperty("--text-muted", vars.textMuted);
+      root.style.setProperty("--primary", vars.primary);
+      root.style.setProperty("--primary-hover", vars.primaryHover);
+      root.style.setProperty("--primary-soft", vars.primarySoft);
+      root.style.setProperty("--primary-text", vars.primaryText);
+      root.style.setProperty("--primary-shadow", vars.primaryShadow);
+      root.style.setProperty("--row-selected-bg", vars.rowSelectedBg);
+      root.style.setProperty("--toast-bg", vars.toastBg);
+      root.style.setProperty("--toast-text", vars.toastText);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", vars.primary);
+
+      renderCustomizeModalControls();
+    }
+
+    function setThemeMode(mode) {
+      appState.ui = appState.ui || {};
+      appState.ui.themeMode = mode === "dark" ? "dark" : "light";
+      saveState();
+      applyThemeSettings();
+    }
+
+    function setColorTheme(paletteId) {
+      if (!COLOR_THEMES[paletteId]) return;
+      appState.ui = appState.ui || {};
+      appState.ui.colorTheme = paletteId;
+      saveState();
+      applyThemeSettings();
+      showToast(`🎨 Thème « ${COLOR_THEMES[paletteId].label} » appliqué`);
+    }
+
+    function resetThemeCustomization() {
+      appState.ui = appState.ui || {};
+      appState.ui.themeMode = "light";
+      appState.ui.colorTheme = "green";
+      saveState();
+      applyThemeSettings();
+      showToast("↺ Thème par défaut restauré");
+    }
+
+    function renderCustomizeModalControls() {
+      const { mode, paletteId } = getThemeSettings();
+      const lightBtn = document.getElementById("mode-btn-light");
+      const darkBtn = document.getElementById("mode-btn-dark");
+      if (lightBtn) lightBtn.classList.toggle("active", mode === "light");
+      if (darkBtn) darkBtn.classList.toggle("active", mode === "dark");
+
+      const grid = document.getElementById("theme-palette-grid");
+      if (!grid) return;
+      grid.innerHTML = Object.values(COLOR_THEMES).map(t => `
+        <button type="button" class="theme-swatch-card ${t.id === paletteId ? "active" : ""}" onclick="setColorTheme('${t.id}')">
+          <span class="theme-dot" style="background:${t.swatch};"></span>
+          <span>${escapeHtml(t.label)}</span>
+        </button>
+      `).join("");
+    }
+
+    function openCustomizeModal() {
+      renderCustomizeModalControls();
+      document.getElementById("customize-modal").classList.add("open");
+    }
+
+    /* ==========================================================================
        8. UTILITAIRES
     ========================================================================== */
+    function renderCategorySelect(selectId, activeCat, onSelect) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const allCats = ["Tous", ...CATEGORIES];
+      sel.innerHTML = allCats.map(cat => {
+        const label = cat === "Tous" ? "Toutes les catégories" : cat;
+        const selectedAttr = cat === activeCat ? " selected" : "";
+        return `<option value="${escapeHtml(cat)}"${selectedAttr}>${escapeHtml(label)}</option>`;
+      }).join("");
+      sel.onchange = () => onSelect(sel.value);
+    }
+
     function renderCategoryChips(containerId, activeCat, onSelect) {
       const container = document.getElementById(containerId);
       const allCats = ["Tous", ...CATEGORIES];
@@ -3045,6 +3439,7 @@
        9. DÉMARRAGE
     ========================================================================== */
     loadState();
+    applyThemeSettings();
     populateCategorySelects();
     renderListsTab();
     checkUrlHashForSharedList();
