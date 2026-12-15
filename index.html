@@ -13,8 +13,6 @@
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
   <!-- LZ-String pour compression compacte dans l'URL de partage -->
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
-  <!-- Tesseract.js OCR local pour extraire ingrédients & quantités depuis des captures d'écran -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -220,6 +218,50 @@
 
     .flex-1 { flex: 1 1 180px; }
     .flex-sm { flex: 0 1 130px; }
+
+    /* Express Catalog Search Dropdown */
+    .express-search-wrap {
+      position: relative;
+      flex: 1 1 200px;
+    }
+
+    .express-results {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .express-result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .express-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .express-result-item:hover,
+    .express-result-item:active {
+      background: #f0fdfa;
+    }
+
+    .express-no-match {
+      padding: 12px;
+      background: var(--warning-soft);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
     /* Buttons */
     .btn {
@@ -752,7 +794,6 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
           <h2 style="margin:0; font-size:1.15rem;">Listes de courses</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-soft btn-sm" onclick="openScreenshotImportModal()" title="Créer une liste depuis des captures d'écran">📸 Capture recette</button>
             <button class="btn btn-primary btn-sm" onclick="startNewList()">+ Nouvelle liste</button>
           </div>
         </div>
@@ -780,6 +821,11 @@
           </div>
           <div class="section-content" id="suggested-lists-container"></div>
         </div>
+
+        <!-- Bloc 3 : Catalogue backup (masqué sous Listes suggérées, utilisé pour le partage catalogue) -->
+        <div id="block-catalog-backup" style="display:none;" aria-hidden="true">
+          <div id="catalog-backup-container"></div>
+        </div>
       </div>
 
       <!-- Sous-vue : Mode Courses (Caddie) -->
@@ -788,7 +834,6 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
             <button class="btn btn-secondary btn-sm" onclick="closeShoppingMode()">← Retour aux listes</button>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-secondary btn-sm" onclick="openTextExportModal(activeShoppingListId)" title="Exporter en texte brut pour SMS">💬 Texte SMS</button>
               <button class="btn btn-soft btn-sm" onclick="editCurrentShoppingList()">✏️ Modifier</button>
               <button class="btn btn-primary btn-sm" onclick="shareList(activeShoppingListId)">📤 Partager</button>
             </div>
@@ -806,15 +851,27 @@
           </div>
         </div>
 
-        <!-- Ajout express en cours de route -->
+        <!-- Ajout express en cours de route : recherche catalogue d'abord, création uniquement si aucun résultat -->
         <div class="card">
-          <div class="card-title">⚡ Ajout express en cours de route</div>
-          <div class="form-row" style="margin-bottom:0;">
-            <input type="text" id="shop-quick-name" class="flex-1" placeholder="Ex : Éponges, Glace..." onkeydown="if(event.key==='Enter') addExpressItemInShopping()" />
-            <select id="shop-quick-cat" class="flex-sm"></select>
-            <input type="text" id="shop-quick-qty" class="flex-sm" placeholder="Qté" value="1" />
-            <button class="btn btn-primary btn-sm" onclick="addExpressItemInShopping()">+ Ajouter</button>
+          <div class="card-title">
+            <span>⚡ Ajout express (Catalogue)</span>
+            <span style="font-size:0.78rem; font-weight:600; color:var(--text-muted);">Recherche dans le catalogue</span>
           </div>
+          <div class="form-row" style="margin-bottom:0;">
+            <div class="express-search-wrap">
+              <input
+                type="text"
+                id="shop-quick-name"
+                placeholder="Rechercher dans le catalogue (ex : Éponges, Lait...)"
+                oninput="renderExpressCatalogResults()"
+                onfocus="renderExpressCatalogResults()"
+                onkeydown="handleExpressSearchKeydown(event)"
+              />
+            </div>
+            <input type="text" id="shop-quick-qty" class="flex-sm" placeholder="Qté" value="1" />
+            <button class="btn btn-primary btn-sm" onclick="handleExpressAddAction()">+ Rechercher / Ajouter</button>
+          </div>
+          <div id="shop-express-results"></div>
         </div>
 
         <div id="shop-items-container"></div>
@@ -831,19 +888,8 @@
           <button class="btn btn-secondary btn-sm" onclick="startNewList()">Réinitialiser</button>
         </div>
         <div class="form-row" style="margin-bottom:0;">
-          <input type="text" id="builder-list-name" placeholder="Ex : Courses mercredi soir en speed..." />
+          <input type="text" id="builder-list-name" placeholder="Nom de ta liste de course" />
         </div>
-      </div>
-
-      <!-- Importer des ingrédients depuis une ou plusieurs captures d'écran (recette / Marmiton...) -->
-      <div class="card">
-        <div class="card-title">
-          <span>📸 Créer / Remplir depuis capture(s) d'écran</span>
-          <button class="btn btn-soft btn-sm" onclick="openScreenshotImportModal()">📷 Choisir capture(s)</button>
-        </div>
-        <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">
-          Sélectionne une ou plusieurs captures d'écran d'ingrédients (ex. recette Marmiton) : les ingrédients, quantités et rayons sont extraits automatiquement et les doublons entre captures sont fusionnés.
-        </p>
       </div>
 
       <!-- Ajouter un item à la volée (s'ajoute à la liste ET au catalogue) -->
@@ -926,38 +972,22 @@
   </main>
 
   <!-- =========================================================
-       MODALE IMPORT CAPTURE(S) D'ÉCRAN (OCR + DÉDUPLICATION)
+       MODALE CRÉATION NOUVEL ARTICLE (DEPUIS AJOUT EXPRESS SANS RÉSULTAT)
   ========================================================== -->
-  <div id="screenshot-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'screenshot-modal')">
-    <div class="modal" style="max-width:560px;">
-      <h3>📸 Liste depuis capture(s) d'écran</h3>
-      <p>Choisis une ou plusieurs captures d'écran d'ingrédients (ex. recette Marmiton). Tu peux aussi coller ou ajuster le texte OCR détecté avant d'importer.</p>
-
+  <div id="new-item-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'new-item-modal')">
+    <div class="modal">
+      <h3>🆕 Créer un nouvel article</h3>
+      <p>Aucun article correspondant trouvé dans le catalogue. Crée-le ici (comme en édition de liste) pour l'ajouter au catalogue et à ta liste en cours.</p>
       <div class="form-row">
-        <input type="text" id="ocr-list-name" placeholder="Nom de la liste (ex : Pot-au-feu maison)" />
+        <input type="text" id="modal-new-item-name" class="flex-1" placeholder="Nom de l'article" />
+        <select id="modal-new-item-cat" class="flex-sm"></select>
       </div>
-
-      <div class="form-row">
-        <input type="file" id="ocr-file-input" accept="image/*" multiple style="display:none;" onchange="handleScreenshotFilesSelected(event)" />
-        <button class="btn btn-soft btn-block" onclick="document.getElementById('ocr-file-input').click()">
-          🖼️ Sélectionner une ou plusieurs captures d'écran
-        </button>
+      <div class="form-row" style="margin-bottom:14px;">
+        <input type="text" id="modal-new-item-qty" class="flex-sm" placeholder="Qté" value="1" />
       </div>
-
-      <div id="ocr-thumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-      <div id="ocr-status" style="font-size:0.85rem; color:var(--primary-text); font-weight:600; margin-bottom:10px;"></div>
-
-      <label style="display:block; font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
-        Ingrédients détectés (modifiable avant import, doublons fusionnés automatiquement) :
-      </label>
-      <textarea id="ocr-extracted-text" rows="7" placeholder="Ex :&#10;1.5 kg de gîte de bœuf&#10;4 carottes&#10;3 poireaux&#10;1 oignon"></textarea>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-        <button class="btn btn-soft flex-1" onclick="applyOcrToBuilder()">✍️ Charger dans l'éditeur</button>
-        <button class="btn btn-primary flex-1" onclick="createListDirectFromOcr()">✅ Créer la liste</button>
-      </div>
-      <div style="margin-top:10px; text-align:right;">
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('screenshot-modal')">Fermer</button>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('new-item-modal')">Annuler</button>
+        <button class="btn btn-primary btn-sm" onclick="confirmCreateItemFromExpressModal()">+ Créer et ajouter à la liste</button>
       </div>
     </div>
   </div>
@@ -991,6 +1021,9 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
         <button class="btn btn-primary flex-1" onclick="copyShareUrl()">📋 Copier le lien</button>
         <button class="btn btn-soft flex-1" id="native-share-btn" onclick="triggerNativeShare()">📲 Envoyer (WhatsApp/SMS...)</button>
+      </div>
+      <div id="share-modal-sms-row" style="margin-top:8px;">
+        <button class="btn btn-secondary btn-block" id="share-modal-sms-btn" onclick="openTextExportFromShareModal()" title="Exporter en texte brut pour SMS">💬 Texte SMS</button>
       </div>
       <div style="margin-top:12px; text-align:right;">
         <button class="btn btn-secondary btn-sm" onclick="closeModal('share-modal')">Fermer</button>
@@ -1377,7 +1410,6 @@
       { id: "c312", name: "Litière", category: "Autre", defaultQty: "1" }
     ];
 
-
     const DEFAULT_LISTS = [
       {
         id: "l1",
@@ -1404,8 +1436,8 @@
           { catalogId: "c113", name: "Filets de poulet", category: "Viandes & Poissons", qty: "4", checked: false },
           { catalogId: "c138", name: "Pavés de saumon frais", category: "Viandes & Poissons", qty: "2", checked: false },
           { catalogId: "c158", name: "Quinoa", category: "Épicerie Salée", qty: "1", checked: false },
-          { catalogId: "c77", name: "Œufs", category: "Produits Frais", qty: "6", checked: true },
-          { catalogId: "c80", name: "Yaourts grecs", category: "Produits Frais", qty: "4", checked: true }
+          { catalogId: "c77", name: "Œufs", category: "Produits Frais", qty: "6", checked: false },
+          { catalogId: "c80", name: "Yaourts grecs", category: "Produits Frais", qty: "4", checked: false }
         ]
       },
       {
@@ -1419,8 +1451,8 @@
           { catalogId: "c134", name: "Jambon cru", category: "Viandes & Poissons", qty: "2", checked: false },
           { catalogId: "c135", name: "Chorizo", category: "Viandes & Poissons", qty: "1", checked: false },
           { catalogId: "c209", name: "Baguette", category: "Épicerie Sucrée", qty: "2", checked: false },
-          { catalogId: "c257", name: "Vin blanc", category: "Boissons", qty: "1", checked: true },
-          { catalogId: "c112", name: "Glaces", category: "Produits Frais", qty: "1", checked: true }
+          { catalogId: "c257", name: "Vin blanc", category: "Boissons", qty: "1", checked: false },
+          { catalogId: "c112", name: "Glaces", category: "Produits Frais", qty: "1", checked: false }
         ]
       },
       {
@@ -1434,8 +1466,8 @@
           { catalogId: "c204", name: "Chips", category: "Épicerie Salée", qty: "2", checked: false },
           { catalogId: "c174", name: "Olives vertes", category: "Épicerie Salée", qty: "1", checked: false },
           { catalogId: "c136", name: "Saucisson sec", category: "Viandes & Poissons", qty: "1", checked: false },
-          { catalogId: "c255", name: "Bières", category: "Boissons", qty: "1 pack", checked: true },
-          { catalogId: "c258", name: "Vin rosé", category: "Boissons", qty: "1", checked: true }
+          { catalogId: "c255", name: "Bières", category: "Boissons", qty: "1 pack", checked: false },
+          { catalogId: "c258", name: "Vin rosé", category: "Boissons", qty: "1", checked: false }
         ]
       }
     ];
@@ -1451,15 +1483,14 @@
       }
     };
 
-    // États d'interface temporaires
     let selectedCatalogFilter = "Tous";
     let selectedBuilderFilter = "Tous";
-    let expandedCatalogCategories = new Set(); // Par défaut vide => toutes les catégories masquées
-    let expandedBuilderCategories = new Set(); // Par défaut vide => toutes les catégories masquées
+    let expandedCatalogCategories = new Set();
+    let expandedBuilderCategories = new Set();
     let activeShoppingListId = null;
     let hideCheckedInShop = false;
+    let expandedShopCategories = new Set(CATEGORIES);
 
-    // État du constructeur de liste (Vue 2)
     let builderState = {
       editingListId: null,
       name: "",
@@ -1496,7 +1527,6 @@
       const idx = appState.lists.findIndex(l => l.id === "l_catalog_backup" || l.isCatalogBackup);
       const updated = buildCatalogBackupList();
       if (idx >= 0) {
-        // Conserver la position ou mettre à jour les items du catalogue
         updated.id = appState.lists[idx].id || "l_catalog_backup";
         appState.lists[idx] = updated;
       } else {
@@ -1561,7 +1591,7 @@
       const selects = [
         document.getElementById("quick-item-cat"),
         document.getElementById("cat-new-category"),
-        document.getElementById("shop-quick-cat")
+        document.getElementById("modal-new-item-cat")
       ];
       selects.forEach(sel => {
         if (!sel) return;
@@ -1629,15 +1659,20 @@
       applySectionCollapseStates();
       renderSavedLists();
       renderSuggestedLists();
+      renderCatalogBackupHidden();
     }
 
     function renderSavedLists() {
       ensureCatalogBackupList();
       const container = document.getElementById("saved-lists-container");
-      const countBadge = document.getElementById("my-lists-count");
-      if (countBadge) countBadge.textContent = String(appState.lists.length);
+      const regular = appState.lists
+        .filter(l => !l.isCatalogBackup && l.id !== "l_catalog_backup")
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-      if (appState.lists.length === 0) {
+      const countBadge = document.getElementById("my-lists-count");
+      if (countBadge) countBadge.textContent = String(regular.length);
+
+      if (regular.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
             <span class="emoji">📝</span>
@@ -1648,45 +1683,70 @@
         return;
       }
 
-      // Trier les listes normales par date, en gardant « Catalogue backup » accessible
-      const regular = appState.lists
-        .filter(l => !l.isCatalogBackup && l.id !== "l_catalog_backup")
-        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      const backups = appState.lists.filter(l => l.isCatalogBackup || l.id === "l_catalog_backup");
-      const ordered = [...regular, ...backups];
-
-      container.innerHTML = ordered.map(list => {
-        const isBackup = Boolean(list.isCatalogBackup || list.id === "l_catalog_backup");
+      container.innerHTML = regular.map(list => {
         const total = list.items.length;
         const done = list.items.filter(i => i.checked).length;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
         const dateStr = list.updatedAt
-          ? new Date(list.updatedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
+          ? (() => {
+              const d = new Date(list.updatedAt);
+              const datePart = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+              const timePart = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+              return `${datePart} à ${timePart}`;
+            })()
           : "";
 
         return `
           <div class="list-card">
             <div class="list-card-header">
               <div>
-                <h4 class="list-card-title">${isBackup ? "📦 " : ""}${escapeHtml(list.name)}</h4>
+                <h4 class="list-card-title">${escapeHtml(list.name)}</h4>
                 <div class="list-card-sub">
-                  ${isBackup
-                    ? `${total} article(s) synchronisés avec le catalogue`
-                    : `${total} article(s) • ${done}/${total} dans le caddie ${dateStr ? "• Modifiée le " + dateStr : ""}`}
+                  ${total} article(s) • ${done}/${total} dans le caddie ${dateStr ? "• Modifiée le " + dateStr : ""}
                 </div>
               </div>
             </div>
-            ${!isBackup ? `<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
             <div class="list-actions">
-              <button class="btn btn-primary btn-sm" onclick="openShoppingMode('${list.id}')">🛒 ${isBackup ? "Parcourir" : "Faire les courses"}</button>
-              ${!isBackup ? `<button class="btn btn-soft btn-sm" onclick="editListInBuilder('${list.id}')">✏️ Modifier</button>` : ""}
+              <button class="btn btn-primary btn-sm" onclick="openShoppingMode('${list.id}')">🛒 Faire les courses</button>
+              <button class="btn btn-soft btn-sm" onclick="editListInBuilder('${list.id}')">✏️ Modifier</button>
               <button class="btn btn-secondary btn-sm" onclick="shareList('${list.id}')">📤 Partager</button>
-              ${!isBackup ? `<button class="btn btn-secondary btn-sm" onclick="openTextExportModal('${list.id}')">💬 Texte SMS</button>` : ""}
-              ${!isBackup ? `<button class="btn btn-secondary btn-sm" onclick="duplicateList('${list.id}')">📄 Dupliquer</button>` : ""}
-              ${!isBackup ? `<button class="btn btn-danger btn-sm" onclick="deleteList('${list.id}')">🗑️</button>` : ""}
+              <span style="display:inline-flex; gap:7px; flex-wrap:nowrap;">
+                <button class="btn btn-secondary btn-sm" onclick="duplicateList('${list.id}')">📄 Dupliquer</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteList('${list.id}')" title="Supprimer la liste">🗑️</button>
+              </span>
             </div>
           </div>`;
       }).join("");
+    }
+
+    function renderCatalogBackupHidden() {
+      ensureCatalogBackupList();
+      const backupBlock = document.getElementById("block-catalog-backup");
+      const container = document.getElementById("catalog-backup-container");
+      if (backupBlock) {
+        backupBlock.style.display = "none";
+      }
+      if (!container) return;
+
+      const backupList = appState.lists.find(l => l.isCatalogBackup || l.id === "l_catalog_backup");
+      if (!backupList) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="list-card" data-hidden-catalog-backup="true">
+          <div class="list-card-header">
+            <div>
+              <h4 class="list-card-title">📦 ${escapeHtml(backupList.name)}</h4>
+              <div class="list-card-sub">${backupList.items.length} article(s) synchronisés avec le catalogue</div>
+            </div>
+          </div>
+          <div class="list-actions">
+            <button class="btn btn-secondary btn-sm" onclick="shareList('${backupList.id}')">📤 Partager</button>
+          </div>
+        </div>`;
     }
 
     function renderSuggestedLists() {
@@ -1696,13 +1756,12 @@
 
       container.innerHTML = SUGGESTED_LISTS.map(sug => {
         const total = sug.items.length;
-        const preChecked = sug.items.filter(i => i.checked).length;
         return `
           <div class="list-card suggested">
             <div class="list-card-header">
               <div>
                 <h4 class="list-card-title">${escapeHtml(sug.name)}</h4>
-                <div class="list-card-sub">${total} article(s) • ${preChecked} déjà coché(s)</div>
+                <div class="list-card-sub">${total} article(s)</div>
               </div>
             </div>
             <p class="list-card-desc">${escapeHtml(sug.desc || "")}</p>
@@ -1758,6 +1817,9 @@
       activeShoppingListId = listId;
       document.getElementById("lists-overview").style.display = "none";
       document.getElementById("shopping-mode").style.display = "block";
+      const searchInput = document.getElementById("shop-quick-name");
+      if (searchInput) searchInput.value = "";
+      renderExpressCatalogResults();
       renderShoppingMode();
     }
 
@@ -1768,21 +1830,175 @@
       renderListsTab();
     }
 
-    function addExpressItemInShopping() {
+    /* ==========================================================================
+       4B. AJOUT EXPRESS EN MODE COURSES : CATALOGUE D'ABORD, CRÉATION SI ABSENT
+    ========================================================================== */
+    function getCatalogMatchesForQuery(query) {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return [];
+      const startsWith = [];
+      const includes = [];
+      appState.catalog.forEach(item => {
+        const lower = item.name.toLowerCase();
+        if (lower.startsWith(q)) {
+          startsWith.push(item);
+        } else if (lower.includes(q)) {
+          includes.push(item);
+        }
+      });
+      return [...startsWith, ...includes].slice(0, 8);
+    }
+
+    function renderExpressCatalogResults() {
+      const resultsEl = document.getElementById("shop-express-results");
+      const nameEl = document.getElementById("shop-quick-name");
+      if (!resultsEl || !nameEl) return;
+
+      const query = nameEl.value.trim();
+      if (!query) {
+        resultsEl.innerHTML = "";
+        return;
+      }
+
+      const matches = getCatalogMatchesForQuery(query);
+      if (matches.length > 0) {
+        resultsEl.innerHTML = `
+          <div class="express-results">
+            ${matches.map(catItem => `
+              <div class="express-result-item" onclick="addExistingCatalogItemToShopping('${catItem.id}')">
+                <div>
+                  <div class="item-name">${escapeHtml(catItem.name)}</div>
+                  <div class="item-meta">${escapeHtml(catItem.category || "Autre")} • Défaut : ${escapeHtml(catItem.defaultQty || "1")}</div>
+                </div>
+                <span class="btn btn-soft btn-sm">+ Ajouter</span>
+              </div>
+            `).join("")}
+          </div>`;
+      } else {
+        resultsEl.innerHTML = `
+          <div class="express-results">
+            <div class="express-no-match">
+              <div style="font-size:0.88rem; font-weight:600;">
+                🔎 Aucun article « ${escapeHtml(query)} » trouvé dans le catalogue.
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openCreateItemModalFromExpress()">
+                ➕ Créer « ${escapeHtml(query)} » (comme en édition de liste)
+              </button>
+            </div>
+          </div>`;
+      }
+    }
+
+    function handleExpressSearchKeydown(event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      handleExpressAddAction();
+    }
+
+    function handleExpressAddAction() {
+      const nameEl = document.getElementById("shop-quick-name");
+      const query = (nameEl.value || "").trim();
+      if (!query) {
+        showToast("⚠️ Saisis un nom d'article à chercher dans le catalogue");
+        nameEl.focus();
+        return;
+      }
+
+      const exactMatch = appState.catalog.find(c => c.name.toLowerCase() === query.toLowerCase());
+      if (exactMatch) {
+        addExistingCatalogItemToShopping(exactMatch.id);
+        return;
+      }
+
+      const matches = getCatalogMatchesForQuery(query);
+      if (matches.length === 1) {
+        addExistingCatalogItemToShopping(matches[0].id);
+        return;
+      }
+      if (matches.length > 1) {
+        renderExpressCatalogResults();
+        showToast("👇 Choisis l'article du catalogue dans la liste");
+        return;
+      }
+
+      openCreateItemModalFromExpress();
+    }
+
+    function addExistingCatalogItemToShopping(catalogId) {
+      const list = appState.lists.find(l => l.id === activeShoppingListId);
+      if (!list) return;
+      const catItem = appState.catalog.find(c => c.id === catalogId);
+      if (!catItem) return;
+
+      const qtyEl = document.getElementById("shop-quick-qty");
+      const rawQty = (qtyEl?.value || "").trim();
+      const qtyToUse = rawQty || catItem.defaultQty || "1";
+
+      const existingInList = list.items.find(
+        i => i.catalogId === catItem.id || i.name.toLowerCase() === catItem.name.toLowerCase()
+      );
+
+      if (existingInList) {
+        if (rawQty) {
+          existingInList.qty = combineQuantities(existingInList.qty, rawQty);
+        } else {
+          existingInList.qty = computeSteppedQty(existingInList.qty, 1);
+        }
+        existingInList.checked = false;
+      } else {
+        list.items.unshift({
+          catalogId: catItem.id,
+          name: catItem.name,
+          category: catItem.category || "Autre",
+          qty: qtyToUse,
+          checked: false
+        });
+      }
+
+      list.updatedAt = Date.now();
+      saveState();
+
+      const nameEl = document.getElementById("shop-quick-name");
+      if (nameEl) nameEl.value = "";
+      if (qtyEl) qtyEl.value = "1";
+      renderExpressCatalogResults();
+      renderShoppingMode();
+      showToast(`⚡ « ${catItem.name} » ajouté depuis le catalogue !`);
+    }
+
+    function openCreateItemModalFromExpress() {
+      const nameEl = document.getElementById("shop-quick-name");
+      const qtyEl = document.getElementById("shop-quick-qty");
+      const modalName = document.getElementById("modal-new-item-name");
+      const modalCat = document.getElementById("modal-new-item-cat");
+      const modalQty = document.getElementById("modal-new-item-qty");
+
+      const typedName = (nameEl?.value || "").trim();
+      const typedQty = (qtyEl?.value || "").trim() || "1";
+
+      modalName.value = typedName;
+      modalCat.value = inferCategoryForIngredient(typedName) || "Autre";
+      modalQty.value = typedQty;
+
+      document.getElementById("new-item-modal").classList.add("open");
+      modalName.focus();
+    }
+
+    function confirmCreateItemFromExpressModal() {
       const list = appState.lists.find(l => l.id === activeShoppingListId);
       if (!list) return;
 
-      const nameEl = document.getElementById("shop-quick-name");
-      const catEl = document.getElementById("shop-quick-cat");
-      const qtyEl = document.getElementById("shop-quick-qty");
+      const modalName = document.getElementById("modal-new-item-name");
+      const modalCat = document.getElementById("modal-new-item-cat");
+      const modalQty = document.getElementById("modal-new-item-qty");
 
-      const name = (nameEl.value || "").trim();
-      const category = catEl.value || "Autre";
-      const qty = (qtyEl.value || "").trim() || "1";
+      const name = (modalName.value || "").trim();
+      const category = modalCat.value || "Autre";
+      const qty = (modalQty.value || "").trim() || "1";
 
       if (!name) {
-        showToast("⚠️ Saisis un article à ajouter");
-        nameEl.focus();
+        showToast("⚠️ Saisis un nom d'article");
+        modalName.focus();
         return;
       }
 
@@ -1797,9 +2013,11 @@
         appState.catalog.push(catItem);
       }
 
-      const existingInList = list.items.find(i => i.catalogId === catItem.id || i.name.toLowerCase() === name.toLowerCase());
+      const existingInList = list.items.find(
+        i => i.catalogId === catItem.id || i.name.toLowerCase() === catItem.name.toLowerCase()
+      );
       if (existingInList) {
-        existingInList.qty = computeSteppedQty(existingInList.qty, 1);
+        existingInList.qty = combineQuantities(existingInList.qty, qty);
         existingInList.checked = false;
       } else {
         list.items.unshift({
@@ -1813,10 +2031,16 @@
 
       list.updatedAt = Date.now();
       saveState();
-      nameEl.value = "";
-      qtyEl.value = "1";
+
+      closeModal("new-item-modal");
+      const expressNameInput = document.getElementById("shop-quick-name");
+      const expressQtyInput = document.getElementById("shop-quick-qty");
+      if (expressNameInput) expressNameInput.value = "";
+      if (expressQtyInput) expressQtyInput.value = "1";
+
+      renderExpressCatalogResults();
       renderShoppingMode();
-      showToast(`⚡ « ${catItem.name} » ajouté à la liste !`);
+      showToast(`✅ « ${catItem.name} » créé dans le catalogue et ajouté à la liste !`);
     }
 
     function renderShoppingMode() {
@@ -1849,8 +2073,11 @@
       CATEGORIES.forEach(cat => {
         const catItems = unchecked.filter(i => (i.category || "Autre") === cat);
         if (catItems.length === 0) return;
-        html += `<div class="category-group">
-          <div class="category-header"><span>${cat}</span><span>${catItems.length}</span></div>
+        const isExpanded = expandedShopCategories.has(cat);
+        html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
+          <div class="category-header" onclick="toggleShopCategory(${escapeHtml(JSON.stringify(cat))})">
+            <span><span class="category-chevron">▼</span>${cat}</span><span>${catItems.length}</span>
+          </div>
           <div class="category-items">
             ${catItems.map(item => renderShopItemRow(list.id, item)).join("")}
           </div>
@@ -1858,9 +2085,11 @@
       });
 
       if (checked.length > 0 && !hideCheckedInShop) {
-        html += `<div class="category-group" style="margin-top:20px;">
-          <div class="category-header" style="background:var(--surface-alt); color:var(--text-muted);">
-            <span>✅ Dans le caddie</span><span>${checked.length}</span>
+        const checkedKey = "__checked__";
+        const isCheckedExpanded = expandedShopCategories.has(checkedKey);
+        html += `<div class="category-group ${isCheckedExpanded ? "" : "collapsed"}" style="margin-top:20px;">
+          <div class="category-header" style="background:var(--surface-alt); color:var(--text-muted);" onclick="toggleShopCategory('${checkedKey}')">
+            <span><span class="category-chevron">▼</span>✅ Dans le caddie</span><span>${checked.length}</span>
           </div>
           <div class="category-items">
             ${checked.map(item => renderShopItemRow(list.id, item)).join("")}
@@ -2050,11 +2279,10 @@
         const items = filtered.filter(i => (i.category || "Autre") === cat);
         if (items.length === 0) return;
 
-        const hasSelectedInCat = items.some(i => Boolean(builderState.selectedItems[i.id]));
-        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat) || hasSelectedInCat;
+        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat);
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
-          <div class="category-header" onclick="toggleBuilderCategory('${cat.replace(/'/g, "&#39;")}')">
+          <div class="category-header" onclick="toggleBuilderCategory(${escapeHtml(JSON.stringify(cat))})">
             <span><span class="category-chevron">▼</span>${cat}</span>
             <span>${items.length}</span>
           </div>
@@ -2319,6 +2547,15 @@
       renderBuilderCatalog();
     }
 
+    function toggleShopCategory(cat) {
+      if (expandedShopCategories.has(cat)) {
+        expandedShopCategories.delete(cat);
+      } else {
+        expandedShopCategories.add(cat);
+      }
+      renderShoppingMode();
+    }
+
     function expandAllCatalogCategories() {
       CATEGORIES.forEach(c => expandedCatalogCategories.add(c));
       persistExpandedSets();
@@ -2360,7 +2597,7 @@
         const isExpanded = search.length > 0 || selectedCatalogFilter !== "Tous" || expandedCatalogCategories.has(cat);
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
-          <div class="category-header" onclick="toggleCatalogCategory('${cat.replace(/'/g, "&#39;")}')">
+          <div class="category-header" onclick="toggleCatalogCategory(${escapeHtml(JSON.stringify(cat))})">
             <span><span class="category-chevron">▼</span>${cat}</span>
             <span>${items.length}</span>
           </div>
@@ -2473,6 +2710,7 @@
 
       const isBackup = Boolean(list.isCatalogBackup || list.id === "l_catalog_backup");
       currentSharePayload = {
+        listId: list.id,
         url: shareUrl,
         title: isBackup ? `${CATALOG_BACKUP_NAME} (${list.items.length} articles)` : `Liste de courses : ${list.name}`
       };
@@ -2484,9 +2722,22 @@
         ? `Ce lien contient l'intégralité de ton catalogue actuel (${list.items.length} articles) pour le partager ou le fusionner facilement.`
         : "Envoie ce lien : en l'ouvrant, la personne retrouvera la liste exacte avec les quantités et les cases cochées.";
 
+      const smsRow = document.getElementById("share-modal-sms-row");
+      if (smsRow) {
+        smsRow.style.display = isBackup ? "none" : "block";
+      }
+
       document.getElementById("share-url-input").value = shareUrl;
       document.getElementById("native-share-btn").style.display = navigator.share ? "inline-flex" : "none";
       document.getElementById("share-modal").classList.add("open");
+    }
+
+    function openTextExportFromShareModal() {
+      const targetId = currentSharePayload.listId || activeShoppingListId;
+      closeModal("share-modal");
+      if (targetId) {
+        openTextExportModal(targetId);
+      }
     }
 
     function shareFullCatalogBackup() {
@@ -2499,8 +2750,7 @@
       CATEGORIES.forEach(cat => {
         const catItems = list.items.filter(i => (i.category || "Autre") === cat);
         if (catItems.length === 0) return;
-        lines.push(`
-▸ ${cat}`);
+        lines.push(`\n▸ ${cat}`);
         catItems.forEach(item => {
           const mark = item.checked ? "☑" : "☐";
           lines.push(`${mark} ${item.name} (${item.qty || "1"})`);
@@ -2686,284 +2936,6 @@
 
     function closeModalOnBackdrop(e, id) {
       if (e.target.id === id) closeModal(id);
-    }
-
-    /* ==========================================================================
-       8B. CAPTURE(S) D'ÉCRAN -> LISTE (OCR + DÉDUPLICATION)
-    ========================================================================== */
-    let ocrCollectedLines = [];
-
-    function openScreenshotImportModal() {
-      const nameInput = document.getElementById("ocr-list-name");
-      const currentBuilderName = (document.getElementById("builder-list-name")?.value || "").trim();
-      if (!nameInput.value.trim() && currentBuilderName) {
-        nameInput.value = currentBuilderName;
-      }
-      document.getElementById("ocr-status").textContent = "";
-      document.getElementById("screenshot-modal").classList.add("open");
-    }
-
-    async function handleScreenshotFilesSelected(event) {
-      const files = Array.from(event.target.files || []);
-      if (files.length === 0) return;
-
-      const thumbsEl = document.getElementById("ocr-thumbs");
-      const statusEl = document.getElementById("ocr-status");
-      const textArea = document.getElementById("ocr-extracted-text");
-
-      thumbsEl.innerHTML = "";
-      files.forEach(file => {
-        const url = URL.createObjectURL(file);
-        const img = document.createElement("img");
-        img.src = url;
-        img.alt = file.name;
-        img.style.cssText = "width:68px; height:68px; object-fit:cover; border-radius:8px; border:1px solid var(--border);";
-        thumbsEl.appendChild(img);
-      });
-
-      if (!window.Tesseract) {
-        statusEl.textContent = "⚠️ Module OCR non chargé (vérifie la connexion). Tu peux coller le texte manuellement ci-dessous.";
-        return;
-      }
-
-      let combinedRawLines = [];
-      const existingLines = (textArea.value || "")
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean);
-      combinedRawLines.push(...existingLines);
-
-      try {
-        for (let idx = 0; idx < files.length; idx++) {
-          const file = files[idx];
-          statusEl.textContent = `🔍 Analyse de la capture ${idx + 1}/${files.length} (${file.name})...`;
-          const result = await Tesseract.recognize(file, "fra", {
-            logger: m => {
-              if (m.status === "recognizing text" && typeof m.progress === "number") {
-                const pct = Math.round(m.progress * 100);
-                statusEl.textContent = `🔍 Capture ${idx + 1}/${files.length} : lecture du texte (${pct}%)...`;
-              }
-            }
-          });
-          const rawText = result?.data?.text || "";
-          const lines = rawText
-            .split(/\r?\n/)
-            .map(l => l.replace(/^[•·▪◦■□\-\*\d\.\)\]]+\s*/, "").trim())
-            .filter(l => l.length >= 2);
-          combinedRawLines.push(...lines);
-        }
-
-        const dedupedPreview = deduplicateIngredientLines(combinedRawLines);
-        ocrCollectedLines = dedupedPreview;
-        textArea.value = dedupedPreview.map(it => `${it.qty ? it.qty + " " : ""}${it.name}`).join("\n");
-        statusEl.textContent = `✅ ${dedupedPreview.length} ingrédient(s) unique(s) extrait(s) sur ${files.length} capture(s) (doublons fusionnés).`;
-      } catch (err) {
-        console.error("OCR error:", err);
-        statusEl.textContent = "⚠️ Lecture partielle ou impossible. Tu peux vérifier / coller les ingrédients ci-dessous.";
-      } finally {
-        event.target.value = "";
-      }
-    }
-
-    function normalizeIngredientKey(name) {
-      return String(name || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/\b(de|du|des|d'|la|le|les|l'|au|aux|en|un|une)\b/g, " ")
-        .replace(/[^a-z0-9\s]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .replace(/(aux)\b/g, "al")
-        .replace(/s\b/g, "");
-    }
-
-    function inferCategoryForIngredient(name) {
-      const norm = normalizeIngredientKey(name);
-      const match = appState.catalog.find(c => {
-        const cKey = normalizeIngredientKey(c.name);
-        return cKey === norm || (cKey.length > 3 && (norm.includes(cKey) || cKey.includes(norm)));
-      });
-      if (match && match.category) return match.category;
-
-      if (/carotte|poireau|oignon|ail|echalote|pomme de terre|patate|navet|celeri|tomate|courgette|poivron|salade|chou|champignon|citron|pomme|banane|orange|herbe|persil|thym|laurier|bouquet garni/.test(norm)) {
-        return "Fruits & Légumes";
-      }
-      if (/boeuf|bœuf|gite|paleron|plat de cote|joue|veau|poulet|dinde|porc|agneau|saumon|cabillaud|thon|crevette|jambon|lardon|saucisse/.test(norm)) {
-        return "Viandes & Poissons";
-      }
-      if (/lait|beurre|creme|oeuf|œuf|yaourt|fromage|emmental|comte|chevre|mozzarella|pate feuilletee|pate brisee/.test(norm)) {
-        return "Produits Frais";
-      }
-      if (/pate|spaghetti|penne|riz|semoule|lentille|pois chiche|farine|huile|vinaigre|moutarde|sel|poivre|bouillon|sauce|tomate concallee|olive|conserve/.test(norm)) {
-        return "Épicerie Salée";
-      }
-      if (/sucre|chocolat|miel|confiture|farine|levure|pain|baguette|biscuit|cafe|the/.test(norm)) {
-        return "Épicerie Sucrée";
-      }
-      if (/eau|jus|vin|biere|soda|sirop/.test(norm)) {
-        return "Boissons";
-      }
-      if (/savon|gel douche|lessive|liquide vaisselle|eponge|papier toilette|sac poubelle/.test(norm)) {
-        return "Hygiène & Maison";
-      }
-      return "Autre";
-    }
-
-    function parseSingleIngredientLine(line) {
-      const cleaned = String(line || "")
-        .replace(/^[☐☑✓•·▪◦\-\*]+\s*/, "")
-        .trim();
-      if (!cleaned || cleaned.length < 2) return null;
-
-      // Ignore obvious recipe instructions/headers
-      if (/^(preparation|etape|cuisson|temps|recette|ingredients|pour \d+ personne)/i.test(cleaned)) {
-        return null;
-      }
-
-      const qtyMatch = cleaned.match(/^(\d+(?:[.,]\d+)?(?:\s*(?:kg|g|mg|cl|ml|l|litre|litres|cs|cac|c\. à s\.|c\. à c\.|botte|bottes|gousse|gousses|tranche|tranches|paquet|sachet|boite|boîte|pot|verre|tasse|piece|pièce|pieces|pièces))?)\s+(?:d'|de\s+|du\s+|des\s+|de la\s+|de l')?(.+)$/i);
-
-      if (qtyMatch) {
-        const qty = qtyMatch[1].trim().replace(/\s+/g, "");
-        const rawName = qtyMatch[2].trim();
-        const displayName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
-        return {
-          name: displayName,
-          qty: qty || "1",
-          category: inferCategoryForIngredient(displayName)
-        };
-      }
-
-      const displayName = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-      return {
-        name: displayName,
-        qty: "1",
-        category: inferCategoryForIngredient(displayName)
-      };
-    }
-
-    function combineQuantities(q1, q2) {
-      const s1 = String(q1 || "1").trim();
-      const s2 = String(q2 || "1").trim();
-      const m1 = s1.match(/^(\d+(?:[.,]\d+)?)([a-zA-Zéèêàçûôî]*)$/);
-      const m2 = s2.match(/^(\d+(?:[.,]\d+)?)([a-zA-Zéèêàçûôî]*)$/);
-
-      if (m1 && m2) {
-        const u1 = (m1[2] || "").toLowerCase();
-        const u2 = (m2[2] || "").toLowerCase();
-        if (u1 === u2) {
-          const sum = parseFloat(m1[1].replace(",", ".")) + parseFloat(m2[1].replace(",", "."));
-          const cleanNum = Number.isInteger(sum) ? String(sum) : String(Math.round(sum * 100) / 100);
-          return cleanNum + (m1[2] || m2[2] || "");
-        }
-      }
-      if (s1 === s2) return s1;
-      return `${s1} + ${s2}`;
-    }
-
-    function deduplicateIngredientLines(lines) {
-      const map = new Map();
-      (lines || []).forEach(line => {
-        const parsed = typeof line === "string" ? parseSingleIngredientLine(line) : line;
-        if (!parsed || !parsed.name) return;
-        const key = normalizeIngredientKey(parsed.name);
-        if (!key) return;
-
-        if (map.has(key)) {
-          const existing = map.get(key);
-          existing.qty = combineQuantities(existing.qty, parsed.qty);
-        } else {
-          map.set(key, {
-            name: parsed.name,
-            qty: parsed.qty || "1",
-            category: parsed.category || "Autre"
-          });
-        }
-      });
-      return Array.from(map.values());
-    }
-
-    function parseOcrTextareaToItems() {
-      const rawLines = (document.getElementById("ocr-extracted-text").value || "")
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean);
-
-      const deduped = deduplicateIngredientLines(rawLines);
-      return deduped.map(it => {
-        let catItem = appState.catalog.find(c => normalizeIngredientKey(c.name) === normalizeIngredientKey(it.name));
-        if (!catItem) {
-          catItem = {
-            id: uid("c"),
-            name: it.name,
-            category: it.category || "Autre",
-            defaultQty: it.qty || "1"
-          };
-          appState.catalog.push(catItem);
-        }
-        return {
-          catalogId: catItem.id,
-          name: catItem.name,
-          category: catItem.category,
-          qty: it.qty || "1",
-          checked: false
-        };
-      });
-    }
-
-    function applyOcrToBuilder() {
-      const items = parseOcrTextareaToItems();
-      if (items.length === 0) {
-        showToast("⚠️ Aucun ingrédient détecté");
-        return;
-      }
-
-      const listName = (document.getElementById("ocr-list-name").value || "").trim();
-      if (listName) {
-        builderState.name = listName;
-      }
-
-      items.forEach(item => {
-        if (builderState.selectedItems[item.catalogId]) {
-          builderState.selectedItems[item.catalogId].qty = combineQuantities(
-            builderState.selectedItems[item.catalogId].qty,
-            item.qty
-          );
-        } else {
-          builderState.selectedItems[item.catalogId] = { ...item };
-        }
-        expandedBuilderCategories.add(item.category || "Autre");
-      });
-
-      saveState();
-      closeModal("screenshot-modal");
-      switchView("builder");
-      showToast(`📸 ${items.length} ingrédient(s) chargé(s) dans l'éditeur !`);
-    }
-
-    function createListDirectFromOcr() {
-      const items = parseOcrTextareaToItems();
-      if (items.length === 0) {
-        showToast("⚠️ Aucun ingrédient détecté");
-        return;
-      }
-
-      const rawName = (document.getElementById("ocr-list-name").value || "").trim();
-      const finalName = rawName || `Recette du ${new Date().toLocaleDateString("fr-FR")}`;
-      const newId = uid("l");
-
-      appState.lists.unshift({
-        id: newId,
-        name: finalName,
-        updatedAt: Date.now(),
-        items
-      });
-
-      saveState();
-      closeModal("screenshot-modal");
-      switchView("lists");
-      openShoppingMode(newId);
-      showToast(`✅ Liste « ${finalName} » créée (${items.length} ingrédients) !`);
     }
 
     /* ==========================================================================
