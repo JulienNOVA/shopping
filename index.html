@@ -13,6 +13,8 @@
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
   <!-- LZ-String pour compression compacte dans l'URL de partage -->
   <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+  <!-- Tesseract.js OCR local pour extraire ingrédients & quantités depuis des captures d'écran -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -749,8 +751,8 @@
       <div id="lists-overview">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
           <h2 style="margin:0; font-size:1.15rem;">Listes de courses</h2>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-soft btn-sm" onclick="shareFullCatalogBackup()" title="Partager tout le catalogue actuel">📦 Partager catalogue</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-soft btn-sm" onclick="openScreenshotImportModal()" title="Créer une liste depuis des captures d'écran">📸 Capture recette</button>
             <button class="btn btn-primary btn-sm" onclick="startNewList()">+ Nouvelle liste</button>
           </div>
         </div>
@@ -833,6 +835,17 @@
         </div>
       </div>
 
+      <!-- Importer des ingrédients depuis une ou plusieurs captures d'écran (recette / Marmiton...) -->
+      <div class="card">
+        <div class="card-title">
+          <span>📸 Créer / Remplir depuis capture(s) d'écran</span>
+          <button class="btn btn-soft btn-sm" onclick="openScreenshotImportModal()">📷 Choisir capture(s)</button>
+        </div>
+        <p style="margin:0; font-size:0.85rem; color:var(--text-muted);">
+          Sélectionne une ou plusieurs captures d'écran d'ingrédients (ex. recette Marmiton) : les ingrédients, quantités et rayons sont extraits automatiquement et les doublons entre captures sont fusionnés.
+        </p>
+      </div>
+
       <!-- Ajouter un item à la volée (s'ajoute à la liste ET au catalogue) -->
       <div class="card">
         <div class="card-title">⚡ Ajouter un nouvel article (Catalogue + Liste)</div>
@@ -911,6 +924,43 @@
       </div>
     </section>
   </main>
+
+  <!-- =========================================================
+       MODALE IMPORT CAPTURE(S) D'ÉCRAN (OCR + DÉDUPLICATION)
+  ========================================================== -->
+  <div id="screenshot-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'screenshot-modal')">
+    <div class="modal" style="max-width:560px;">
+      <h3>📸 Liste depuis capture(s) d'écran</h3>
+      <p>Choisis une ou plusieurs captures d'écran d'ingrédients (ex. recette Marmiton). Tu peux aussi coller ou ajuster le texte OCR détecté avant d'importer.</p>
+
+      <div class="form-row">
+        <input type="text" id="ocr-list-name" placeholder="Nom de la liste (ex : Pot-au-feu maison)" />
+      </div>
+
+      <div class="form-row">
+        <input type="file" id="ocr-file-input" accept="image/*" multiple style="display:none;" onchange="handleScreenshotFilesSelected(event)" />
+        <button class="btn btn-soft btn-block" onclick="document.getElementById('ocr-file-input').click()">
+          🖼️ Sélectionner une ou plusieurs captures d'écran
+        </button>
+      </div>
+
+      <div id="ocr-thumbs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+      <div id="ocr-status" style="font-size:0.85rem; color:var(--primary-text); font-weight:600; margin-bottom:10px;"></div>
+
+      <label style="display:block; font-size:0.82rem; font-weight:700; color:var(--text-muted); margin-bottom:4px;">
+        Ingrédients détectés (modifiable avant import, doublons fusionnés automatiquement) :
+      </label>
+      <textarea id="ocr-extracted-text" rows="7" placeholder="Ex :&#10;1.5 kg de gîte de bœuf&#10;4 carottes&#10;3 poireaux&#10;1 oignon"></textarea>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-soft flex-1" onclick="applyOcrToBuilder()">✍️ Charger dans l'éditeur</button>
+        <button class="btn btn-primary flex-1" onclick="createListDirectFromOcr()">✅ Créer la liste</button>
+      </div>
+      <div style="margin-top:10px; text-align:right;">
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('screenshot-modal')">Fermer</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Navigation basse -->
   <nav class="bottom-nav">
@@ -2004,7 +2054,7 @@
         const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat) || hasSelectedInCat;
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
-          <div class="category-header" onclick="toggleBuilderCategory('${cat.replace(/'/g, "\'")}')">
+          <div class="category-header" onclick="toggleBuilderCategory('${cat.replace(/'/g, "&#39;")}')">
             <span><span class="category-chevron">▼</span>${cat}</span>
             <span>${items.length}</span>
           </div>
@@ -2310,7 +2360,7 @@
         const isExpanded = search.length > 0 || selectedCatalogFilter !== "Tous" || expandedCatalogCategories.has(cat);
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
-          <div class="category-header" onclick="toggleCatalogCategory('${cat.replace(/'/g, "\'")}')">
+          <div class="category-header" onclick="toggleCatalogCategory('${cat.replace(/'/g, "&#39;")}')">
             <span><span class="category-chevron">▼</span>${cat}</span>
             <span>${items.length}</span>
           </div>
@@ -2456,8 +2506,7 @@
           lines.push(`${mark} ${item.name} (${item.qty || "1"})`);
         });
       });
-      return lines.join("
-");
+      return lines.join("\n");
     }
 
     function openTextExportModal(listId) {
@@ -2637,6 +2686,284 @@
 
     function closeModalOnBackdrop(e, id) {
       if (e.target.id === id) closeModal(id);
+    }
+
+    /* ==========================================================================
+       8B. CAPTURE(S) D'ÉCRAN -> LISTE (OCR + DÉDUPLICATION)
+    ========================================================================== */
+    let ocrCollectedLines = [];
+
+    function openScreenshotImportModal() {
+      const nameInput = document.getElementById("ocr-list-name");
+      const currentBuilderName = (document.getElementById("builder-list-name")?.value || "").trim();
+      if (!nameInput.value.trim() && currentBuilderName) {
+        nameInput.value = currentBuilderName;
+      }
+      document.getElementById("ocr-status").textContent = "";
+      document.getElementById("screenshot-modal").classList.add("open");
+    }
+
+    async function handleScreenshotFilesSelected(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      const thumbsEl = document.getElementById("ocr-thumbs");
+      const statusEl = document.getElementById("ocr-status");
+      const textArea = document.getElementById("ocr-extracted-text");
+
+      thumbsEl.innerHTML = "";
+      files.forEach(file => {
+        const url = URL.createObjectURL(file);
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = file.name;
+        img.style.cssText = "width:68px; height:68px; object-fit:cover; border-radius:8px; border:1px solid var(--border);";
+        thumbsEl.appendChild(img);
+      });
+
+      if (!window.Tesseract) {
+        statusEl.textContent = "⚠️ Module OCR non chargé (vérifie la connexion). Tu peux coller le texte manuellement ci-dessous.";
+        return;
+      }
+
+      let combinedRawLines = [];
+      const existingLines = (textArea.value || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      combinedRawLines.push(...existingLines);
+
+      try {
+        for (let idx = 0; idx < files.length; idx++) {
+          const file = files[idx];
+          statusEl.textContent = `🔍 Analyse de la capture ${idx + 1}/${files.length} (${file.name})...`;
+          const result = await Tesseract.recognize(file, "fra", {
+            logger: m => {
+              if (m.status === "recognizing text" && typeof m.progress === "number") {
+                const pct = Math.round(m.progress * 100);
+                statusEl.textContent = `🔍 Capture ${idx + 1}/${files.length} : lecture du texte (${pct}%)...`;
+              }
+            }
+          });
+          const rawText = result?.data?.text || "";
+          const lines = rawText
+            .split(/\r?\n/)
+            .map(l => l.replace(/^[•·▪◦■□\-\*\d\.\)\]]+\s*/, "").trim())
+            .filter(l => l.length >= 2);
+          combinedRawLines.push(...lines);
+        }
+
+        const dedupedPreview = deduplicateIngredientLines(combinedRawLines);
+        ocrCollectedLines = dedupedPreview;
+        textArea.value = dedupedPreview.map(it => `${it.qty ? it.qty + " " : ""}${it.name}`).join("\n");
+        statusEl.textContent = `✅ ${dedupedPreview.length} ingrédient(s) unique(s) extrait(s) sur ${files.length} capture(s) (doublons fusionnés).`;
+      } catch (err) {
+        console.error("OCR error:", err);
+        statusEl.textContent = "⚠️ Lecture partielle ou impossible. Tu peux vérifier / coller les ingrédients ci-dessous.";
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    function normalizeIngredientKey(name) {
+      return String(name || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\b(de|du|des|d'|la|le|les|l'|au|aux|en|un|une)\b/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/(aux)\b/g, "al")
+        .replace(/s\b/g, "");
+    }
+
+    function inferCategoryForIngredient(name) {
+      const norm = normalizeIngredientKey(name);
+      const match = appState.catalog.find(c => {
+        const cKey = normalizeIngredientKey(c.name);
+        return cKey === norm || (cKey.length > 3 && (norm.includes(cKey) || cKey.includes(norm)));
+      });
+      if (match && match.category) return match.category;
+
+      if (/carotte|poireau|oignon|ail|echalote|pomme de terre|patate|navet|celeri|tomate|courgette|poivron|salade|chou|champignon|citron|pomme|banane|orange|herbe|persil|thym|laurier|bouquet garni/.test(norm)) {
+        return "Fruits & Légumes";
+      }
+      if (/boeuf|bœuf|gite|paleron|plat de cote|joue|veau|poulet|dinde|porc|agneau|saumon|cabillaud|thon|crevette|jambon|lardon|saucisse/.test(norm)) {
+        return "Viandes & Poissons";
+      }
+      if (/lait|beurre|creme|oeuf|œuf|yaourt|fromage|emmental|comte|chevre|mozzarella|pate feuilletee|pate brisee/.test(norm)) {
+        return "Produits Frais";
+      }
+      if (/pate|spaghetti|penne|riz|semoule|lentille|pois chiche|farine|huile|vinaigre|moutarde|sel|poivre|bouillon|sauce|tomate concallee|olive|conserve/.test(norm)) {
+        return "Épicerie Salée";
+      }
+      if (/sucre|chocolat|miel|confiture|farine|levure|pain|baguette|biscuit|cafe|the/.test(norm)) {
+        return "Épicerie Sucrée";
+      }
+      if (/eau|jus|vin|biere|soda|sirop/.test(norm)) {
+        return "Boissons";
+      }
+      if (/savon|gel douche|lessive|liquide vaisselle|eponge|papier toilette|sac poubelle/.test(norm)) {
+        return "Hygiène & Maison";
+      }
+      return "Autre";
+    }
+
+    function parseSingleIngredientLine(line) {
+      const cleaned = String(line || "")
+        .replace(/^[☐☑✓•·▪◦\-\*]+\s*/, "")
+        .trim();
+      if (!cleaned || cleaned.length < 2) return null;
+
+      // Ignore obvious recipe instructions/headers
+      if (/^(preparation|etape|cuisson|temps|recette|ingredients|pour \d+ personne)/i.test(cleaned)) {
+        return null;
+      }
+
+      const qtyMatch = cleaned.match(/^(\d+(?:[.,]\d+)?(?:\s*(?:kg|g|mg|cl|ml|l|litre|litres|cs|cac|c\. à s\.|c\. à c\.|botte|bottes|gousse|gousses|tranche|tranches|paquet|sachet|boite|boîte|pot|verre|tasse|piece|pièce|pieces|pièces))?)\s+(?:d'|de\s+|du\s+|des\s+|de la\s+|de l')?(.+)$/i);
+
+      if (qtyMatch) {
+        const qty = qtyMatch[1].trim().replace(/\s+/g, "");
+        const rawName = qtyMatch[2].trim();
+        const displayName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+        return {
+          name: displayName,
+          qty: qty || "1",
+          category: inferCategoryForIngredient(displayName)
+        };
+      }
+
+      const displayName = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      return {
+        name: displayName,
+        qty: "1",
+        category: inferCategoryForIngredient(displayName)
+      };
+    }
+
+    function combineQuantities(q1, q2) {
+      const s1 = String(q1 || "1").trim();
+      const s2 = String(q2 || "1").trim();
+      const m1 = s1.match(/^(\d+(?:[.,]\d+)?)([a-zA-Zéèêàçûôî]*)$/);
+      const m2 = s2.match(/^(\d+(?:[.,]\d+)?)([a-zA-Zéèêàçûôî]*)$/);
+
+      if (m1 && m2) {
+        const u1 = (m1[2] || "").toLowerCase();
+        const u2 = (m2[2] || "").toLowerCase();
+        if (u1 === u2) {
+          const sum = parseFloat(m1[1].replace(",", ".")) + parseFloat(m2[1].replace(",", "."));
+          const cleanNum = Number.isInteger(sum) ? String(sum) : String(Math.round(sum * 100) / 100);
+          return cleanNum + (m1[2] || m2[2] || "");
+        }
+      }
+      if (s1 === s2) return s1;
+      return `${s1} + ${s2}`;
+    }
+
+    function deduplicateIngredientLines(lines) {
+      const map = new Map();
+      (lines || []).forEach(line => {
+        const parsed = typeof line === "string" ? parseSingleIngredientLine(line) : line;
+        if (!parsed || !parsed.name) return;
+        const key = normalizeIngredientKey(parsed.name);
+        if (!key) return;
+
+        if (map.has(key)) {
+          const existing = map.get(key);
+          existing.qty = combineQuantities(existing.qty, parsed.qty);
+        } else {
+          map.set(key, {
+            name: parsed.name,
+            qty: parsed.qty || "1",
+            category: parsed.category || "Autre"
+          });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function parseOcrTextareaToItems() {
+      const rawLines = (document.getElementById("ocr-extracted-text").value || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      const deduped = deduplicateIngredientLines(rawLines);
+      return deduped.map(it => {
+        let catItem = appState.catalog.find(c => normalizeIngredientKey(c.name) === normalizeIngredientKey(it.name));
+        if (!catItem) {
+          catItem = {
+            id: uid("c"),
+            name: it.name,
+            category: it.category || "Autre",
+            defaultQty: it.qty || "1"
+          };
+          appState.catalog.push(catItem);
+        }
+        return {
+          catalogId: catItem.id,
+          name: catItem.name,
+          category: catItem.category,
+          qty: it.qty || "1",
+          checked: false
+        };
+      });
+    }
+
+    function applyOcrToBuilder() {
+      const items = parseOcrTextareaToItems();
+      if (items.length === 0) {
+        showToast("⚠️ Aucun ingrédient détecté");
+        return;
+      }
+
+      const listName = (document.getElementById("ocr-list-name").value || "").trim();
+      if (listName) {
+        builderState.name = listName;
+      }
+
+      items.forEach(item => {
+        if (builderState.selectedItems[item.catalogId]) {
+          builderState.selectedItems[item.catalogId].qty = combineQuantities(
+            builderState.selectedItems[item.catalogId].qty,
+            item.qty
+          );
+        } else {
+          builderState.selectedItems[item.catalogId] = { ...item };
+        }
+        expandedBuilderCategories.add(item.category || "Autre");
+      });
+
+      saveState();
+      closeModal("screenshot-modal");
+      switchView("builder");
+      showToast(`📸 ${items.length} ingrédient(s) chargé(s) dans l'éditeur !`);
+    }
+
+    function createListDirectFromOcr() {
+      const items = parseOcrTextareaToItems();
+      if (items.length === 0) {
+        showToast("⚠️ Aucun ingrédient détecté");
+        return;
+      }
+
+      const rawName = (document.getElementById("ocr-list-name").value || "").trim();
+      const finalName = rawName || `Recette du ${new Date().toLocaleDateString("fr-FR")}`;
+      const newId = uid("l");
+
+      appState.lists.unshift({
+        id: newId,
+        name: finalName,
+        updatedAt: Date.now(),
+        items
+      });
+
+      saveState();
+      closeModal("screenshot-modal");
+      switchView("lists");
+      openShoppingMode(newId);
+      showToast(`✅ Liste « ${finalName} » créée (${items.length} ingrédients) !`);
     }
 
     /* ==========================================================================
