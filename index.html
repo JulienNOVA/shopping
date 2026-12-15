@@ -736,6 +736,35 @@
       max-width: 92vw;
       overflow: hidden;
       text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.has-action {
+      pointer-events: auto;
+      padding: 8px 10px 8px 16px;
+    }
+
+    .toast-msg {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-undo-btn {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toast-undo-btn:active {
+      opacity: 0.8;
     }
 
     .toast.show {
@@ -765,7 +794,7 @@
     </div>
   </header>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast"><span id="toast-msg" class="toast-msg"></span><button id="toast-undo-btn" class="toast-undo-btn" style="display:none;" onclick="triggerToastUndo()">Annuler</button></div>
 
   <main>
     <!-- =========================================================
@@ -843,7 +872,7 @@
           <div class="progress-bar">
             <div id="shop-list-progress-fill" class="progress-fill" style="width:0%"></div>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button class="btn btn-warning btn-sm" onclick="resetShoppingChecks()">🔄 RAZ (Tout décocher)</button>
             <button class="btn btn-secondary btn-sm" onclick="toggleHideChecked()">
               <span id="toggle-checked-label">🙈 Masquer cochés</span>
@@ -914,8 +943,11 @@
             <button class="btn btn-secondary btn-sm" onclick="collapseAllBuilderCategories()">⬆️ Tout replier</button>
           </div>
         </div>
-        <div class="form-row">
-          <input type="text" id="builder-search" placeholder="🔍 Filtrer le catalogue..." oninput="renderBuilderCatalog()" />
+        <div class="form-row" style="align-items:center;">
+          <input type="text" id="builder-search" class="flex-1" placeholder="🔍 Filtrer le catalogue..." oninput="renderBuilderCatalog()" />
+          <button type="button" class="btn btn-secondary btn-sm" id="builder-only-selected-btn" onclick="toggleBuilderOnlySelected()">
+            <span id="builder-only-selected-label">☑️ Ma sélection</span>
+          </button>
         </div>
         <div id="builder-category-chips" class="chips"></div>
         <div id="builder-catalog-container"></div>
@@ -1489,6 +1521,10 @@
     let expandedBuilderCategories = new Set();
     let activeShoppingListId = null;
     let hideCheckedInShop = false;
+    let shopFilterMode = "all"; // "all" | "remaining"
+    let builderOnlySelected = false;
+    let lastCheckedUndo = null;
+    let toastUndoCallback = null;
     let expandedShopCategories = new Set(CATEGORIES);
 
     let builderState = {
@@ -1599,12 +1635,39 @@
       });
     }
 
-    function showToast(msg) {
+    function triggerToastUndo() {
+      const cb = toastUndoCallback;
       const el = document.getElementById("toast");
-      el.textContent = msg;
+      clearTimeout(el._timer);
+      toastUndoCallback = null;
+      el.classList.remove("show", "has-action");
+      const undoBtn = document.getElementById("toast-undo-btn");
+      if (undoBtn) undoBtn.style.display = "none";
+      if (typeof cb === "function") cb();
+    }
+
+    function showToast(msg, options = {}) {
+      const el = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      const undoBtn = document.getElementById("toast-undo-btn");
+      const onUndo = typeof options.onUndo === "function" ? options.onUndo : null;
+      const duration = options.duration || (onUndo ? 4200 : 2600);
+
+      toastUndoCallback = onUndo;
+      if (msgEl) msgEl.textContent = msg;
+      else el.textContent = msg;
+
+      if (undoBtn) {
+        undoBtn.style.display = onUndo ? "inline-flex" : "none";
+      }
+      el.classList.toggle("has-action", Boolean(onUndo));
       el.classList.add("show");
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+      el._timer = setTimeout(() => {
+        toastUndoCallback = null;
+        el.classList.remove("show", "has-action");
+        if (undoBtn) undoBtn.style.display = "none";
+      }, duration);
     }
 
     /* ==========================================================================
@@ -2067,6 +2130,7 @@
 
       const unchecked = list.items.filter(i => !i.checked);
       const checked = list.items.filter(i => i.checked);
+      const hideCheckedEffective = hideCheckedInShop;
 
       let html = "";
 
@@ -2084,7 +2148,7 @@
         </div>`;
       });
 
-      if (checked.length > 0 && !hideCheckedInShop) {
+      if (checked.length > 0 && !hideCheckedEffective) {
         const checkedKey = "__checked__";
         const isCheckedExpanded = expandedShopCategories.has(checkedKey);
         html += `<div class="category-group ${isCheckedExpanded ? "" : "collapsed"}" style="margin-top:20px;">
@@ -2123,10 +2187,29 @@
       if (!list) return;
       const item = list.items.find(i => i.catalogId === catalogId);
       if (!item) return;
-      item.checked = !item.checked;
+      const prevChecked = Boolean(item.checked);
+      const nextChecked = !prevChecked;
+      item.checked = nextChecked;
       list.updatedAt = Date.now();
       saveState();
       renderShoppingMode();
+
+      if (nextChecked) {
+        lastCheckedUndo = { listId: list.id, catalogId: item.catalogId, name: item.name };
+        showToast(`✅ « ${item.name} » mis dans le caddie`, {
+          onUndo: () => {
+            const targetList = appState.lists.find(l => l.id === listId);
+            const targetItem = targetList?.items.find(i => i.catalogId === catalogId);
+            if (targetItem) {
+              targetItem.checked = false;
+              targetList.updatedAt = Date.now();
+              saveState();
+              renderShoppingMode();
+              showToast(`↩️ « ${targetItem.name} » remis dans la liste`);
+            }
+          }
+        });
+      }
     }
 
     function stepShopItemQty(listId, catalogId, delta) {
@@ -2235,6 +2318,11 @@
       updateBuilderCount();
     }
 
+    function toggleBuilderOnlySelected() {
+      builderOnlySelected = !builderOnlySelected;
+      renderBuilderCatalog();
+    }
+
     function expandAllBuilderCategories() {
       CATEGORIES.forEach(c => expandedBuilderCategories.add(c));
       persistExpandedSets();
@@ -2263,14 +2351,29 @@
         }
       });
 
+      const onlySelBtn = document.getElementById("builder-only-selected-btn");
+      const onlySelLabel = document.getElementById("builder-only-selected-label");
+      const selCount = Object.keys(builderState.selectedItems).length;
+      if (onlySelBtn) {
+        onlySelBtn.className = builderOnlySelected ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
+      }
+      if (onlySelLabel) {
+        onlySelLabel.textContent = builderOnlySelected
+          ? `☑️ Sélection (${selCount})`
+          : `☑️ Ma sélection${selCount > 0 ? ` (${selCount})` : ""}`;
+      }
+
       const filtered = mergedCatalog.filter(item => {
+        const matchSel = !builderOnlySelected || Boolean(builderState.selectedItems[item.id]);
         const matchCat = selectedBuilderFilter === "Tous" || item.category === selectedBuilderFilter;
         const matchSearch = !search || item.name.toLowerCase().includes(search);
-        return matchCat && matchSearch;
+        return matchSel && matchCat && matchSearch;
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-state">Aucun article trouvé. Ajoute-le juste au-dessus !</div>`;
+        container.innerHTML = builderOnlySelected
+          ? `<div class="empty-state">Aucun article sélectionné ne correspond à ce filtre.</div>`
+          : `<div class="empty-state">Aucun article trouvé. Ajoute-le juste au-dessus !</div>`;
         return;
       }
 
@@ -2279,7 +2382,7 @@
         const items = filtered.filter(i => (i.category || "Autre") === cat);
         if (items.length === 0) return;
 
-        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat);
+        const isExpanded = builderOnlySelected || search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat);
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
           <div class="category-header" onclick="toggleBuilderCategory(${escapeHtml(JSON.stringify(cat))})">
