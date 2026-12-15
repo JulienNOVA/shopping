@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Mes Courses" />
   <meta name="theme-color" content="#0f766e" />
-  <title>Mes Courses — Assistant Liste de Courses</title>
+  <title>Shopping Web App — Ma liste de course simplifiée</title>
   <!-- Icône SVG intégrée pour écran d'accueil -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white'%3E🛒%3C/text%3E%3C/svg%3E" />
@@ -72,6 +72,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      cursor: pointer;
     }
 
     .header-actions {
@@ -151,7 +152,7 @@
     .home-subtitle {
       font-size: 1.05rem;
       color: var(--text-muted);
-      margin: 0 0 28px 0;
+      margin: 0 0 18px 0;
       font-weight: 500;
     }
 
@@ -164,7 +165,7 @@
       background: var(--primary-soft);
       padding: 6px 14px;
       border-radius: 999px;
-      margin-bottom: 28px;
+      margin-bottom: 26px;
     }
 
     /* Cards & Forms */
@@ -185,6 +186,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .form-row {
@@ -304,6 +306,53 @@
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
+    }
+
+    /* Collapsible Sections on "Mes listes" */
+    .section-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-toggle-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 2px;
+    }
+
+    .section-toggle-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-chevron {
+      display: inline-block;
+      font-size: 0.85rem;
+      transition: transform 0.16s ease;
+    }
+
+    .section-block.collapsed .section-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .section-block.collapsed .section-content {
+      display: none;
+    }
+
+    .section-content {
+      margin-top: 12px;
     }
 
     /* Category Headers */
@@ -472,9 +521,14 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
+      padding: 13px;
+      margin-bottom: 10px;
       box-shadow: var(--shadow);
+    }
+
+    .list-card.suggested {
+      background: #fafefe;
+      border-color: #cbd5e1;
     }
 
     .list-card-header {
@@ -482,19 +536,25 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .list-card-title {
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       font-weight: 700;
       margin: 0;
     }
 
     .list-card-sub {
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .list-card-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin: 4px 0 8px 0;
     }
 
     .progress-bar {
@@ -502,7 +562,7 @@
       background: var(--surface-alt);
       border-radius: 999px;
       overflow: hidden;
-      margin: 10px 0 12px 0;
+      margin: 8px 0 11px 0;
     }
 
     .progress-fill {
@@ -592,8 +652,10 @@
     .modal {
       background: var(--surface);
       border-radius: 16px;
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
       padding: 18px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
     }
@@ -639,12 +701,12 @@
 
     .empty-state {
       text-align: center;
-      padding: 32px 16px;
+      padding: 26px 14px;
       color: var(--text-muted);
     }
 
     .empty-state .emoji {
-      font-size: 2.4rem;
+      font-size: 2.2rem;
       margin-bottom: 8px;
       display: block;
     }
@@ -653,7 +715,7 @@
 <body>
 
   <header>
-    <h1 onclick="switchView('home')" style="cursor:pointer;">🛒 Mes Courses</h1>
+    <h1 onclick="switchView('home')" title="Retour à l'accueil">🛒 Mes Courses</h1>
     <div class="header-actions">
       <button class="icon-btn-header" onclick="openImportModal()" title="Importer un lien ou code">📥 Importer</button>
     </div>
@@ -663,9 +725,6 @@
 
   <main>
     <!-- =========================================================
-         VUE 1 : MES LISTES & MODE COURSES
-    ========================================================== -->
-        <!-- =========================================================
          VUE 0 : PAGE D'ACCUEIL
     ========================================================== -->
     <section id="view-home" class="view active">
@@ -675,29 +734,59 @@
         <p class="home-subtitle">Ma liste de course simplifiée</p>
         <div class="home-credit">Edited by JLN</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%; max-width:340px;">
-          <button class="btn btn-primary btn-block" onclick="switchView('lists')">📋 Accéder à mes listes</button>
-          <button class="btn btn-soft btn-block" onclick="startNewList()">✍️ Créer une nouvelle liste</button>
-          <button class="btn btn-secondary btn-block" onclick="switchView('catalog')">📦 Accéder au catalogue</button>
+          <button class="btn btn-primary btn-block" onclick="switchView('lists')">📋 Mes listes</button>
+          <button class="btn btn-soft btn-block" onclick="startNewList()">✍️ Créer / Éditer une liste</button>
+          <button class="btn btn-secondary btn-block" onclick="switchView('catalog')">📦 Catalogue</button>
         </div>
       </div>
     </section>
 
-<section id="view-lists" class="view">
-      <!-- Sous-vue : Liste des listes sauvegardées -->
+    <!-- =========================================================
+         VUE 1 : MES LISTES & MODE COURSES
+    ========================================================== -->
+    <section id="view-lists" class="view">
+      <!-- Sous-vue : Liste des listes sauvegardées + Listes suggérées -->
       <div id="lists-overview">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h2 style="margin:0; font-size:1.15rem;">Mes listes enregistrées</h2>
-          <button class="btn btn-primary btn-sm" onclick="startNewList()">+ Nouvelle liste</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+          <h2 style="margin:0; font-size:1.15rem;">Listes de courses</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="shareFullCatalogBackup()" title="Partager tout le catalogue actuel">📦 Partager catalogue</button>
+            <button class="btn btn-primary btn-sm" onclick="startNewList()">+ Nouvelle liste</button>
+          </div>
         </div>
-        <div id="saved-lists-container"></div>
+
+        <!-- Bloc 1 : Mes listes (dépliable / repliable) -->
+        <div class="section-block" id="block-my-lists">
+          <div class="section-toggle-header" onclick="toggleSectionBlock('myLists')">
+            <h3 class="section-toggle-title">
+              <span class="section-chevron">▼</span>
+              <span>📋 Mes listes</span>
+            </h3>
+            <span class="qty-badge" id="my-lists-count">0</span>
+          </div>
+          <div class="section-content" id="saved-lists-container"></div>
+        </div>
+
+        <!-- Bloc 2 : Listes suggérées (dépliable / repliable) -->
+        <div class="section-block" id="block-suggested-lists">
+          <div class="section-toggle-header" onclick="toggleSectionBlock('suggestedLists')">
+            <h3 class="section-toggle-title">
+              <span class="section-chevron">▼</span>
+              <span>✨ Listes suggérées</span>
+            </h3>
+            <span class="qty-badge" id="suggested-lists-count">0</span>
+          </div>
+          <div class="section-content" id="suggested-lists-container"></div>
+        </div>
       </div>
 
       <!-- Sous-vue : Mode Courses (Caddie) -->
       <div id="shopping-mode" style="display:none;">
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-            <button class="btn btn-secondary btn-sm" onclick="closeShoppingMode()">← Mes listes</button>
-            <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="closeShoppingMode()">← Retour aux listes</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="openTextExportModal(activeShoppingListId)" title="Exporter en texte brut pour SMS">💬 Texte SMS</button>
               <button class="btn btn-soft btn-sm" onclick="editCurrentShoppingList()">✏️ Modifier</button>
               <button class="btn btn-primary btn-sm" onclick="shareList(activeShoppingListId)">📤 Partager</button>
             </div>
@@ -710,8 +799,19 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-warning btn-sm" onclick="resetShoppingChecks()">🔄 RAZ (Tout décocher)</button>
             <button class="btn btn-secondary btn-sm" onclick="toggleHideChecked()">
-              <span id="toggle-checked-label">👁️ Masquer cochés</span>
+              <span id="toggle-checked-label">🙈 Masquer cochés</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Ajout express en cours de route -->
+        <div class="card">
+          <div class="card-title">⚡ Ajout express en cours de route</div>
+          <div class="form-row" style="margin-bottom:0;">
+            <input type="text" id="shop-quick-name" class="flex-1" placeholder="Ex : Éponges, Glace..." onkeydown="if(event.key==='Enter') addExpressItemInShopping()" />
+            <select id="shop-quick-cat" class="flex-sm"></select>
+            <input type="text" id="shop-quick-qty" class="flex-sm" placeholder="Qté" value="1" />
+            <button class="btn btn-primary btn-sm" onclick="addExpressItemInShopping()">+ Ajouter</button>
           </div>
         </div>
 
@@ -748,7 +848,13 @@
 
       <!-- Parcours du catalogue -->
       <div class="card" style="padding-bottom:8px;">
-        <div class="card-title">Pioche dans ton catalogue</div>
+        <div class="card-title">
+          <span>Pioche dans ton catalogue</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="expandAllBuilderCategories()">⬇️ Tout déplier</button>
+            <button class="btn btn-secondary btn-sm" onclick="collapseAllBuilderCategories()">⬆️ Tout replier</button>
+          </div>
+        </div>
         <div class="form-row">
           <input type="text" id="builder-search" placeholder="🔍 Filtrer le catalogue..." oninput="renderBuilderCatalog()" />
         </div>
@@ -788,7 +894,14 @@
       <div class="card">
         <div class="card-title">
           <span>Mon catalogue (<span id="catalog-total-count">0</span>)</span>
-          <button class="btn btn-soft btn-sm" onclick="mergeDefaultCatalog()">✨ Charger essentiels</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-soft btn-sm" onclick="shareFullCatalogBackup()">📤 Partager catalogue</button>
+            <button class="btn btn-soft btn-sm" onclick="mergeDefaultCatalog()">✨ Charger essentiels</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn btn-secondary btn-sm flex-1" onclick="expandAllCatalogCategories()">⬇️ Tout déplier</button>
+          <button class="btn btn-secondary btn-sm flex-1" onclick="collapseAllCatalogCategories()">⬆️ Tout replier</button>
         </div>
         <div class="form-row">
           <input type="text" id="catalog-search" placeholder="🔍 Rechercher dans le catalogue..." oninput="renderCatalogView()" />
@@ -816,12 +929,12 @@
   </nav>
 
   <!-- =========================================================
-       MODALE PARTAGE
+       MODALE PARTAGE LIEN
   ========================================================== -->
   <div id="share-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'share-modal')">
     <div class="modal">
-      <h3>📤 Partager la liste</h3>
-      <p id="share-modal-desc">Envoie ce lien à ta compagne : en l'ouvrant, elle retrouvera la liste exacte avec les quantités et les cases cochées.</p>
+      <h3 id="share-modal-title">📤 Partager la liste</h3>
+      <p id="share-modal-desc">Envoie ce lien : en l'ouvrant, la personne retrouvera la liste exacte avec les quantités et les cases cochées.</p>
       <div class="form-row">
         <input type="text" id="share-url-input" readonly onclick="this.select()" />
       </div>
@@ -836,16 +949,32 @@
   </div>
 
   <!-- =========================================================
+       MODALE EXPORT TEXTE (SMS / MESSAGE DIRECT)
+  ========================================================== -->
+  <div id="text-export-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'text-export-modal')">
+    <div class="modal">
+      <h3>💬 Export texte pour SMS</h3>
+      <p>Copie ce texte lisible ou envoie-le directement par SMS / messagerie.</p>
+      <textarea id="text-export-area" rows="10" readonly onclick="this.select()"></textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-primary flex-1" onclick="copyTextExport()">📋 Copier le texte</button>
+        <button class="btn btn-soft flex-1" id="sms-share-btn" onclick="triggerSmsShare()">📲 Partager / SMS</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('text-export-modal')">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MODALE IMPORTATION MANUELLE
   ========================================================== -->
   <div id="import-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'import-modal')">
     <div class="modal">
-      <h3>📥 Importer une liste partagée</h3>
-      <p>Colle ici le lien complet reçu par message si tu n'as pas cliqué directement dessus.</p>
+      <h3>📥 Importer une liste ou un « Catalogue backup »</h3>
+      <p>Colle ici le lien complet reçu par message.</p>
       <textarea id="import-text-input" rows="3" placeholder="https://...#list=..."></textarea>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
         <button class="btn btn-secondary btn-sm" onclick="closeModal('import-modal')">Annuler</button>
-        <button class="btn btn-primary btn-sm" onclick="handleManualImport()">Importer la liste</button>
+        <button class="btn btn-primary btn-sm" onclick="handleManualImport()">Importer</button>
       </div>
     </div>
   </div>
@@ -869,7 +998,8 @@
     /* ==========================================================================
        1. DONNÉES & CONSTANTES
     ========================================================================== */
-    const STORAGE_KEY = 'mes_courses_app_v1';
+    const STORAGE_KEY = 'mes_courses_app_v2';
+    const CATALOG_BACKUP_NAME = 'Catalogue backup';
 
     const CATEGORIES = [
       "Fruits & Légumes",
@@ -1197,6 +1327,7 @@
       { id: "c312", name: "Litière", category: "Autre", defaultQty: "1" }
     ];
 
+
     const DEFAULT_LISTS = [
       {
         id: "l1",
@@ -1211,9 +1342,63 @@
       }
     ];
 
+    const SUGGESTED_LISTS = [
+      {
+        id: "sug_healthy",
+        name: "🥗 Healthy meals",
+        desc: "Repas équilibrés, légumes frais, protéines maigres et bases saines.",
+        items: [
+          { catalogId: "c23", name: "Avocats", category: "Fruits & Légumes", qty: "2", checked: false },
+          { catalogId: "c31", name: "Épinards frais", category: "Fruits & Légumes", qty: "250g", checked: false },
+          { catalogId: "c32", name: "Brocoli", category: "Fruits & Légumes", qty: "1", checked: false },
+          { catalogId: "c113", name: "Filets de poulet", category: "Viandes & Poissons", qty: "4", checked: false },
+          { catalogId: "c138", name: "Pavés de saumon frais", category: "Viandes & Poissons", qty: "2", checked: false },
+          { catalogId: "c158", name: "Quinoa", category: "Épicerie Salée", qty: "1", checked: false },
+          { catalogId: "c77", name: "Œufs", category: "Produits Frais", qty: "6", checked: true },
+          { catalogId: "c80", name: "Yaourts grecs", category: "Produits Frais", qty: "4", checked: true }
+        ]
+      },
+      {
+        id: "sug_raclette",
+        name: "🧀 Raclette party",
+        desc: "Soirée d'hiver conviviale avec pommes de terre, fromages et charcuterie.",
+        items: [
+          { catalogId: "c9", name: "Pommes de terre", category: "Fruits & Légumes", qty: "1.5kg", checked: false },
+          { catalogId: "c20", name: "Concombres", category: "Fruits & Légumes", qty: "1", checked: false },
+          { catalogId: "c192", name: "Cornichons", category: "Épicerie Salée", qty: "1", checked: false },
+          { catalogId: "c134", name: "Jambon cru", category: "Viandes & Poissons", qty: "2", checked: false },
+          { catalogId: "c135", name: "Chorizo", category: "Viandes & Poissons", qty: "1", checked: false },
+          { catalogId: "c209", name: "Baguette", category: "Épicerie Sucrée", qty: "2", checked: false },
+          { catalogId: "c257", name: "Vin blanc", category: "Boissons", qty: "1", checked: true },
+          { catalogId: "c112", name: "Glaces", category: "Produits Frais", qty: "1", checked: true }
+        ]
+      },
+      {
+        id: "sug_apero",
+        name: "🥂 Apéro time",
+        desc: "Grignotage, tartinades et boissons fraîches pour recevoir.",
+        items: [
+          { catalogId: "c22", name: "Tomates cerises", category: "Fruits & Légumes", qty: "250g", checked: false },
+          { catalogId: "c102", name: "Houmous", category: "Produits Frais", qty: "1", checked: false },
+          { catalogId: "c103", name: "Guacamole frais", category: "Produits Frais", qty: "1", checked: false },
+          { catalogId: "c204", name: "Chips", category: "Épicerie Salée", qty: "2", checked: false },
+          { catalogId: "c174", name: "Olives vertes", category: "Épicerie Salée", qty: "1", checked: false },
+          { catalogId: "c136", name: "Saucisson sec", category: "Viandes & Poissons", qty: "1", checked: false },
+          { catalogId: "c255", name: "Bières", category: "Boissons", qty: "1 pack", checked: true },
+          { catalogId: "c258", name: "Vin rosé", category: "Boissons", qty: "1", checked: true }
+        ]
+      }
+    ];
+
     let appState = {
       catalog: [],
-      lists: []
+      lists: [],
+      ui: {
+        myListsCollapsed: false,
+        suggestedListsCollapsed: false,
+        expandedCatalogCats: [],
+        expandedBuilderCats: []
+      }
     };
 
     // États d'interface temporaires
@@ -1228,11 +1413,11 @@
     let builderState = {
       editingListId: null,
       name: "",
-      // Map: catalogId -> { catalogId, name, category, qty, checked }
       selectedItems: {}
     };
 
-    let currentSharePayload = { url: "", title: "" };
+    let currentSharePayload = { url: "", title: "", desc: "" };
+    let currentTextExport = "";
 
     /* ==========================================================================
        2. INITIALISATION & PERSISTANCE
@@ -1241,13 +1426,66 @@
       return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     }
 
+    function buildCatalogBackupList() {
+      return {
+        id: "l_catalog_backup",
+        name: CATALOG_BACKUP_NAME,
+        isCatalogBackup: true,
+        updatedAt: Date.now(),
+        items: appState.catalog.map(item => ({
+          catalogId: item.id,
+          name: item.name,
+          category: item.category || "Autre",
+          qty: item.defaultQty || "1",
+          checked: false
+        }))
+      };
+    }
+
+    function ensureCatalogBackupList() {
+      const idx = appState.lists.findIndex(l => l.id === "l_catalog_backup" || l.isCatalogBackup);
+      const updated = buildCatalogBackupList();
+      if (idx >= 0) {
+        // Conserver la position ou mettre à jour les items du catalogue
+        updated.id = appState.lists[idx].id || "l_catalog_backup";
+        appState.lists[idx] = updated;
+      } else {
+        appState.lists.push(updated);
+      }
+    }
+
+    function syncExpandedSetsFromState() {
+      expandedCatalogCategories = new Set(Array.isArray(appState.ui?.expandedCatalogCats) ? appState.ui.expandedCatalogCats : []);
+      expandedBuilderCategories = new Set(Array.isArray(appState.ui?.expandedBuilderCats) ? appState.ui.expandedBuilderCats : []);
+    }
+
+    function persistExpandedSets() {
+      appState.ui = appState.ui || {};
+      appState.ui.expandedCatalogCats = Array.from(expandedCatalogCategories);
+      appState.ui.expandedBuilderCats = Array.from(expandedBuilderCategories);
+      saveState();
+    }
+
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mes_courses_app_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
-          appState.catalog = Array.isArray(parsed.catalog) ? parsed.catalog : [...DEFAULT_CATALOG];
-          appState.lists = Array.isArray(parsed.lists) ? parsed.lists : [...DEFAULT_LISTS];
+          appState.catalog = Array.isArray(parsed.catalog) && parsed.catalog.length > 0
+            ? parsed.catalog
+            : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+          appState.lists = Array.isArray(parsed.lists)
+            ? parsed.lists
+            : JSON.parse(JSON.stringify(DEFAULT_LISTS));
+          appState.ui = {
+            myListsCollapsed: Boolean(parsed.ui?.myListsCollapsed),
+            suggestedListsCollapsed: Boolean(parsed.ui?.suggestedListsCollapsed),
+            expandedCatalogCats: Array.isArray(parsed.ui?.expandedCatalogCats) ? parsed.ui.expandedCatalogCats : [],
+            expandedBuilderCats: Array.isArray(parsed.ui?.expandedBuilderCats) ? parsed.ui.expandedBuilderCats : []
+          };
+          ensureCatalogBackupList();
+          syncExpandedSetsFromState();
+          saveState();
           return;
         }
       } catch (e) {
@@ -1255,10 +1493,13 @@
       }
       appState.catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
       appState.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS));
+      ensureCatalogBackupList();
+      syncExpandedSetsFromState();
       saveState();
     }
 
     function saveState() {
+      ensureCatalogBackupList();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
@@ -1267,8 +1508,13 @@
     }
 
     function populateCategorySelects() {
-      const selects = [document.getElementById("quick-item-cat"), document.getElementById("cat-new-category")];
+      const selects = [
+        document.getElementById("quick-item-cat"),
+        document.getElementById("cat-new-category"),
+        document.getElementById("shop-quick-cat")
+      ];
       selects.forEach(sel => {
+        if (!sel) return;
         sel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
       });
     }
@@ -1289,10 +1535,11 @@
       document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
 
       document.getElementById("view-" + viewName).classList.add("active");
-      document.getElementById("nav-" + viewName).classList.add("active");
+      const navBtn = document.getElementById("nav-" + viewName);
+      if (navBtn) navBtn.classList.add("active");
 
       if (viewName === "lists") {
-        renderSavedLists();
+        renderListsTab();
         if (activeShoppingListId) {
           renderShoppingMode();
         }
@@ -1304,13 +1551,45 @@
     }
 
     /* ==========================================================================
-       4. VUE 1 : MES LISTES & MODE COURSES
+       4. VUE 1 : MES LISTES, LISTES SUGGÉRÉES & MODE COURSES
     ========================================================================== */
+    function toggleSectionBlock(which) {
+      appState.ui = appState.ui || {};
+      if (which === "myLists") {
+        appState.ui.myListsCollapsed = !appState.ui.myListsCollapsed;
+      } else if (which === "suggestedLists") {
+        appState.ui.suggestedListsCollapsed = !appState.ui.suggestedListsCollapsed;
+      }
+      saveState();
+      applySectionCollapseStates();
+    }
+
+    function applySectionCollapseStates() {
+      const myBlock = document.getElementById("block-my-lists");
+      const sugBlock = document.getElementById("block-suggested-lists");
+      if (myBlock) {
+        myBlock.classList.toggle("collapsed", Boolean(appState.ui?.myListsCollapsed));
+      }
+      if (sugBlock) {
+        sugBlock.classList.toggle("collapsed", Boolean(appState.ui?.suggestedListsCollapsed));
+      }
+    }
+
+    function renderListsTab() {
+      applySectionCollapseStates();
+      renderSavedLists();
+      renderSuggestedLists();
+    }
+
     function renderSavedLists() {
+      ensureCatalogBackupList();
       const container = document.getElementById("saved-lists-container");
+      const countBadge = document.getElementById("my-lists-count");
+      if (countBadge) countBadge.textContent = String(appState.lists.length);
+
       if (appState.lists.length === 0) {
         container.innerHTML = `
-          <div class="empty-state card">
+          <div class="empty-state">
             <span class="emoji">📝</span>
             <strong>Aucune liste enregistrée</strong>
             <p>Crée ta première liste en piochant dans ton catalogue !</p>
@@ -1319,35 +1598,108 @@
         return;
       }
 
-      // Trier par dernière mise à jour
-      const sorted = [...appState.lists].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      // Trier les listes normales par date, en gardant « Catalogue backup » accessible
+      const regular = appState.lists
+        .filter(l => !l.isCatalogBackup && l.id !== "l_catalog_backup")
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const backups = appState.lists.filter(l => l.isCatalogBackup || l.id === "l_catalog_backup");
+      const ordered = [...regular, ...backups];
 
-      container.innerHTML = sorted.map(list => {
+      container.innerHTML = ordered.map(list => {
+        const isBackup = Boolean(list.isCatalogBackup || list.id === "l_catalog_backup");
         const total = list.items.length;
         const done = list.items.filter(i => i.checked).length;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-        const dateStr = list.updatedAt ? new Date(list.updatedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }) : "";
+        const dateStr = list.updatedAt
+          ? new Date(list.updatedAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
+          : "";
 
         return `
           <div class="list-card">
             <div class="list-card-header">
               <div>
-                <h3 class="list-card-title">${escapeHtml(list.name)}</h3>
-                <div class="list-card-sub">${total} article(s) • ${done}/${total} dans le caddie ${dateStr ? "• Modifiée le " + dateStr : ""}</div>
+                <h4 class="list-card-title">${isBackup ? "📦 " : ""}${escapeHtml(list.name)}</h4>
+                <div class="list-card-sub">
+                  ${isBackup
+                    ? `${total} article(s) synchronisés avec le catalogue`
+                    : `${total} article(s) • ${done}/${total} dans le caddie ${dateStr ? "• Modifiée le " + dateStr : ""}`}
+                </div>
               </div>
             </div>
-            <div class="progress-bar">
-              <div class="progress-fill" style="width:${pct}%"></div>
-            </div>
+            ${!isBackup ? `<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>` : ""}
             <div class="list-actions">
-              <button class="btn btn-primary btn-sm" onclick="openShoppingMode('${list.id}')">🛒 Faire les courses</button>
-              <button class="btn btn-soft btn-sm" onclick="editListInBuilder('${list.id}')">✏️ Modifier</button>
+              <button class="btn btn-primary btn-sm" onclick="openShoppingMode('${list.id}')">🛒 ${isBackup ? "Parcourir" : "Faire les courses"}</button>
+              ${!isBackup ? `<button class="btn btn-soft btn-sm" onclick="editListInBuilder('${list.id}')">✏️ Modifier</button>` : ""}
               <button class="btn btn-secondary btn-sm" onclick="shareList('${list.id}')">📤 Partager</button>
-              <button class="btn btn-secondary btn-sm" onclick="duplicateList('${list.id}')">📄 Dupliquer</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteList('${list.id}')">🗑️</button>
+              ${!isBackup ? `<button class="btn btn-secondary btn-sm" onclick="openTextExportModal('${list.id}')">💬 Texte SMS</button>` : ""}
+              ${!isBackup ? `<button class="btn btn-secondary btn-sm" onclick="duplicateList('${list.id}')">📄 Dupliquer</button>` : ""}
+              ${!isBackup ? `<button class="btn btn-danger btn-sm" onclick="deleteList('${list.id}')">🗑️</button>` : ""}
             </div>
           </div>`;
       }).join("");
+    }
+
+    function renderSuggestedLists() {
+      const container = document.getElementById("suggested-lists-container");
+      const countBadge = document.getElementById("suggested-lists-count");
+      if (countBadge) countBadge.textContent = String(SUGGESTED_LISTS.length);
+
+      container.innerHTML = SUGGESTED_LISTS.map(sug => {
+        const total = sug.items.length;
+        const preChecked = sug.items.filter(i => i.checked).length;
+        return `
+          <div class="list-card suggested">
+            <div class="list-card-header">
+              <div>
+                <h4 class="list-card-title">${escapeHtml(sug.name)}</h4>
+                <div class="list-card-sub">${total} article(s) • ${preChecked} déjà coché(s)</div>
+              </div>
+            </div>
+            <p class="list-card-desc">${escapeHtml(sug.desc || "")}</p>
+            <div class="list-actions">
+              <button class="btn btn-primary btn-sm" onclick="useSuggestedList('${sug.id}', true)">➕ Utiliser cette liste</button>
+              <button class="btn btn-soft btn-sm" onclick="useSuggestedList('${sug.id}', false)">📋 Copier dans Mes listes</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function useSuggestedList(sugId, openDirectly) {
+      const sug = SUGGESTED_LISTS.find(s => s.id === sugId);
+      if (!sug) return;
+
+      const newList = {
+        id: uid("l"),
+        name: sug.name.replace(/^[^\s]+\s/, ""),
+        updatedAt: Date.now(),
+        items: sug.items.map(item => {
+          let catItem = appState.catalog.find(c => c.name.toLowerCase() === item.name.toLowerCase());
+          if (!catItem) {
+            catItem = {
+              id: uid("c"),
+              name: item.name,
+              category: item.category || "Autre",
+              defaultQty: item.qty || "1"
+            };
+            appState.catalog.push(catItem);
+          }
+          return {
+            catalogId: catItem.id,
+            name: catItem.name,
+            category: catItem.category,
+            qty: item.qty || "1",
+            checked: Boolean(item.checked)
+          };
+        })
+      };
+
+      appState.lists.unshift(newList);
+      saveState();
+      renderListsTab();
+      showToast(`✨ « ${newList.name} » ajoutée à Mes listes !`);
+      if (openDirectly) {
+        openShoppingMode(newList.id);
+      }
     }
 
     function openShoppingMode(listId) {
@@ -1363,7 +1715,58 @@
       activeShoppingListId = null;
       document.getElementById("shopping-mode").style.display = "none";
       document.getElementById("lists-overview").style.display = "block";
-      renderSavedLists();
+      renderListsTab();
+    }
+
+    function addExpressItemInShopping() {
+      const list = appState.lists.find(l => l.id === activeShoppingListId);
+      if (!list) return;
+
+      const nameEl = document.getElementById("shop-quick-name");
+      const catEl = document.getElementById("shop-quick-cat");
+      const qtyEl = document.getElementById("shop-quick-qty");
+
+      const name = (nameEl.value || "").trim();
+      const category = catEl.value || "Autre";
+      const qty = (qtyEl.value || "").trim() || "1";
+
+      if (!name) {
+        showToast("⚠️ Saisis un article à ajouter");
+        nameEl.focus();
+        return;
+      }
+
+      let catItem = appState.catalog.find(c => c.name.toLowerCase() === name.toLowerCase());
+      if (!catItem) {
+        catItem = {
+          id: uid("c"),
+          name,
+          category,
+          defaultQty: qty
+        };
+        appState.catalog.push(catItem);
+      }
+
+      const existingInList = list.items.find(i => i.catalogId === catItem.id || i.name.toLowerCase() === name.toLowerCase());
+      if (existingInList) {
+        existingInList.qty = computeSteppedQty(existingInList.qty, 1);
+        existingInList.checked = false;
+      } else {
+        list.items.unshift({
+          catalogId: catItem.id,
+          name: catItem.name,
+          category: catItem.category,
+          qty,
+          checked: false
+        });
+      }
+
+      list.updatedAt = Date.now();
+      saveState();
+      nameEl.value = "";
+      qtyEl.value = "1";
+      renderShoppingMode();
+      showToast(`⚡ « ${catItem.name} » ajouté à la liste !`);
     }
 
     function renderShoppingMode() {
@@ -1384,33 +1787,34 @@
 
       const container = document.getElementById("shop-items-container");
       if (total === 0) {
-        container.innerHTML = `<div class="empty-state card"><span class="emoji">🛒</span>Cette liste est vide. Clique sur « Modifier » pour ajouter des articles.</div>`;
+        container.innerHTML = `<div class="empty-state card"><span class="emoji">🛒</span>Cette liste est vide. Utilise l'ajout express ci-dessus ou « Modifier ».</div>`;
         return;
       }
 
-      // Séparer articles restants (groupés par rayon) et articles déjà dans le caddie
       const unchecked = list.items.filter(i => !i.checked);
       const checked = list.items.filter(i => i.checked);
 
       let html = "";
 
-      // Grouper les non-cochés par rayon selon l'ordre CATEGORIES
       CATEGORIES.forEach(cat => {
         const catItems = unchecked.filter(i => (i.category || "Autre") === cat);
         if (catItems.length === 0) return;
         html += `<div class="category-group">
           <div class="category-header"><span>${cat}</span><span>${catItems.length}</span></div>
-          ${catItems.map(item => renderShopItemRow(list.id, item)).join("")}
+          <div class="category-items">
+            ${catItems.map(item => renderShopItemRow(list.id, item)).join("")}
+          </div>
         </div>`;
       });
 
-      // Articles cochés en bas
       if (checked.length > 0 && !hideCheckedInShop) {
         html += `<div class="category-group" style="margin-top:20px;">
           <div class="category-header" style="background:var(--surface-alt); color:var(--text-muted);">
             <span>✅ Dans le caddie</span><span>${checked.length}</span>
           </div>
-          ${checked.map(item => renderShopItemRow(list.id, item)).join("")}
+          <div class="category-items">
+            ${checked.map(item => renderShopItemRow(list.id, item)).join("")}
+          </div>
         </div>`;
       }
 
@@ -1490,17 +1894,17 @@
       };
       appState.lists.unshift(copy);
       saveState();
-      renderSavedLists();
+      renderListsTab();
       showToast("📄 Liste dupliquée !");
     }
 
     function deleteList(listId) {
       const list = appState.lists.find(l => l.id === listId);
-      if (!list) return;
+      if (!list || list.isCatalogBackup || list.id === "l_catalog_backup") return;
       if (!confirm(`Supprimer définitivement la liste « ${list.name} » ?`)) return;
       appState.lists = appState.lists.filter(l => l.id !== listId);
       saveState();
-      renderSavedLists();
+      renderListsTab();
       showToast("🗑️ Liste supprimée");
     }
 
@@ -1521,7 +1925,7 @@
 
     function editListInBuilder(listId) {
       const list = appState.lists.find(l => l.id === listId);
-      if (!list) return;
+      if (!list || list.isCatalogBackup || list.id === "l_catalog_backup") return;
       const map = {};
       list.items.forEach(item => {
         map[item.catalogId] = { ...item };
@@ -1552,11 +1956,22 @@
       updateBuilderCount();
     }
 
+    function expandAllBuilderCategories() {
+      CATEGORIES.forEach(c => expandedBuilderCategories.add(c));
+      persistExpandedSets();
+      renderBuilderCatalog();
+    }
+
+    function collapseAllBuilderCategories() {
+      expandedBuilderCategories.clear();
+      persistExpandedSets();
+      renderBuilderCatalog();
+    }
+
     function renderBuilderCatalog() {
       const search = (document.getElementById("builder-search").value || "").trim().toLowerCase();
       const container = document.getElementById("builder-catalog-container");
 
-      // Fusionner le catalogue général + éventuels articles déjà dans la liste mais supprimés du catalogue
       const mergedCatalog = [...appState.catalog];
       Object.values(builderState.selectedItems).forEach(sel => {
         if (!mergedCatalog.some(c => c.id === sel.catalogId)) {
@@ -1585,7 +2000,8 @@
         const items = filtered.filter(i => (i.category || "Autre") === cat);
         if (items.length === 0) return;
 
-        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat);
+        const hasSelectedInCat = items.some(i => Boolean(builderState.selectedItems[i.id]));
+        const isExpanded = search.length > 0 || selectedBuilderFilter !== "Tous" || expandedBuilderCategories.has(cat) || hasSelectedInCat;
 
         html += `<div class="category-group ${isExpanded ? "" : "collapsed"}">
           <div class="category-header" onclick="toggleBuilderCategory('${cat.replace(/'/g, "\'")}')">
@@ -1635,6 +2051,8 @@
           qty: catItem.defaultQty || "1",
           checked: false
         };
+        expandedBuilderCategories.add(catItem.category || "Autre");
+        persistExpandedSets();
       }
       renderBuilderCatalog();
       updateBuilderCount();
@@ -1673,7 +2091,6 @@
         return;
       }
 
-      // Vérifier si l'article existe déjà dans le catalogue (insensible à la casse)
       let catItem = appState.catalog.find(c => c.name.toLowerCase() === name.toLowerCase());
       if (!catItem) {
         catItem = {
@@ -1683,10 +2100,8 @@
           defaultQty: qty
         };
         appState.catalog.push(catItem);
-        saveState();
       }
 
-      // L'ajouter / mettre à jour dans la liste en cours de construction
       builderState.selectedItems[catItem.id] = {
         catalogId: catItem.id,
         name: catItem.name,
@@ -1694,6 +2109,9 @@
         qty,
         checked: builderState.selectedItems[catItem.id]?.checked || false
       };
+
+      expandedBuilderCategories.add(category);
+      saveState();
 
       nameEl.value = "";
       qtyEl.value = "1";
@@ -1732,7 +2150,6 @@
       saveState();
       showToast("💾 Liste enregistrée !");
 
-      // Réinitialiser le builder pour la prochaine fois
       builderState = { editingListId: null, name: "", selectedItems: {} };
 
       switchView("lists");
@@ -1774,6 +2191,7 @@
         defaultQty
       });
 
+      expandedCatalogCategories.add(category);
       saveState();
       nameEl.value = "";
       qtyEl.value = "1";
@@ -1808,7 +2226,6 @@
       showToast("✏️ Produit mis à jour");
     }
 
-
     function mergeDefaultCatalog() {
       let added = 0;
       DEFAULT_CATALOG.forEach(defItem => {
@@ -1838,6 +2255,7 @@
       } else {
         expandedCatalogCategories.add(cat);
       }
+      persistExpandedSets();
       renderCatalogView();
     }
 
@@ -1847,7 +2265,20 @@
       } else {
         expandedBuilderCategories.add(cat);
       }
+      persistExpandedSets();
       renderBuilderCatalog();
+    }
+
+    function expandAllCatalogCategories() {
+      CATEGORIES.forEach(c => expandedCatalogCategories.add(c));
+      persistExpandedSets();
+      renderCatalogView();
+    }
+
+    function collapseAllCatalogCategories() {
+      expandedCatalogCategories.clear();
+      persistExpandedSets();
+      renderCatalogView();
     }
 
     function renderCatalogView() {
@@ -1904,13 +2335,13 @@
     }
 
     /* ==========================================================================
-       7. PARTAGE & IMPORTATION SANS BASE DE DONNÉES (URL ENCODÉE)
+       7. PARTAGE, EXPORT TEXTE SMS & IMPORTATION (URL ENCODÉE)
     ========================================================================== */
     function encodeListPayload(list) {
-      // Structure compacte pour garder une URL courte
       const compact = {
         v: 1,
         n: list.name,
+        b: list.isCatalogBackup || list.id === "l_catalog_backup" ? 1 : 0,
         i: list.items.map(item => [
           item.name,
           item.category || "Autre",
@@ -1922,7 +2353,6 @@
       if (window.LZString) {
         return "lz:" + LZString.compressToEncodedURIComponent(jsonStr);
       }
-      // Fallback Base64 URL-safe compatible UTF-8
       const utf8Bytes = new TextEncoder().encode(jsonStr);
       let binStr = "";
       utf8Bytes.forEach(b => binStr += String.fromCharCode(b));
@@ -1948,52 +2378,121 @@
       const data = JSON.parse(jsonStr);
       if (!data || !data.n || !Array.isArray(data.i)) throw new Error("Données corrompues");
 
-      // Reconstruire les items et associer au catalogue local
+      const isBackup = Boolean(data.b) || String(data.n).toLowerCase() === CATALOG_BACKUP_NAME.toLowerCase();
+
       const items = data.i.map(arr => {
         const [name, category, qty, checkedFlag] = arr;
+        const cleanCat = CATEGORIES.includes(category) ? category : "Autre";
+        const cleanQty = String(qty || "1");
         let catItem = appState.catalog.find(c => c.name.toLowerCase() === String(name).toLowerCase());
         if (!catItem) {
           catItem = {
             id: uid("c"),
             name: String(name),
-            category: CATEGORIES.includes(category) ? category : "Autre",
-            defaultQty: String(qty || "1")
+            category: cleanCat,
+            defaultQty: cleanQty
           };
           appState.catalog.push(catItem);
+        } else if (isBackup) {
+          catItem.category = cleanCat;
+          catItem.defaultQty = cleanQty;
         }
         return {
           catalogId: catItem.id,
           name: catItem.name,
           category: catItem.category,
-          qty: String(qty || "1"),
+          qty: cleanQty,
           checked: Boolean(checkedFlag)
         };
       });
 
       return {
         name: String(data.n),
+        isCatalogBackup: isBackup,
         items
       };
     }
 
     function shareList(listId) {
+      ensureCatalogBackupList();
       const list = appState.lists.find(l => l.id === listId);
       if (!list) return;
       const encoded = encodeListPayload(list);
       const baseUrl = window.location.origin + window.location.pathname;
       const shareUrl = `${baseUrl}#list=${encoded}`;
 
-      currentSharePayload = { url: shareUrl, title: `Liste de courses : ${list.name}` };
+      const isBackup = Boolean(list.isCatalogBackup || list.id === "l_catalog_backup");
+      currentSharePayload = {
+        url: shareUrl,
+        title: isBackup ? `${CATALOG_BACKUP_NAME} (${list.items.length} articles)` : `Liste de courses : ${list.name}`
+      };
+
+      document.getElementById("share-modal-title").textContent = isBackup
+        ? "📦 Partager « Catalogue backup »"
+        : "📤 Partager la liste";
+      document.getElementById("share-modal-desc").textContent = isBackup
+        ? `Ce lien contient l'intégralité de ton catalogue actuel (${list.items.length} articles) pour le partager ou le fusionner facilement.`
+        : "Envoie ce lien : en l'ouvrant, la personne retrouvera la liste exacte avec les quantités et les cases cochées.";
+
       document.getElementById("share-url-input").value = shareUrl;
       document.getElementById("native-share-btn").style.display = navigator.share ? "inline-flex" : "none";
       document.getElementById("share-modal").classList.add("open");
+    }
+
+    function shareFullCatalogBackup() {
+      ensureCatalogBackupList();
+      shareList("l_catalog_backup");
+    }
+
+    function formatListAsPlainText(list) {
+      const lines = [`🛒 ${list.name}`];
+      CATEGORIES.forEach(cat => {
+        const catItems = list.items.filter(i => (i.category || "Autre") === cat);
+        if (catItems.length === 0) return;
+        lines.push(`
+▸ ${cat}`);
+        catItems.forEach(item => {
+          const mark = item.checked ? "☑" : "☐";
+          lines.push(`${mark} ${item.name} (${item.qty || "1"})`);
+        });
+      });
+      return lines.join("
+");
+    }
+
+    function openTextExportModal(listId) {
+      const list = appState.lists.find(l => l.id === listId);
+      if (!list) return;
+      currentTextExport = formatListAsPlainText(list);
+      document.getElementById("text-export-area").value = currentTextExport;
+      document.getElementById("sms-share-btn").style.display = navigator.share ? "inline-flex" : "none";
+      document.getElementById("text-export-modal").classList.add("open");
+    }
+
+    function copyTextExport() {
+      const area = document.getElementById("text-export-area");
+      area.select();
+      navigator.clipboard?.writeText(area.value).then(() => {
+        showToast("📋 Texte copié pour SMS !");
+      }).catch(() => {
+        document.execCommand("copy");
+        showToast("📋 Texte copié !");
+      });
+    }
+
+    function triggerSmsShare() {
+      if (navigator.share && currentTextExport) {
+        navigator.share({
+          text: currentTextExport
+        }).catch(() => {});
+      }
     }
 
     function copyShareUrl() {
       const input = document.getElementById("share-url-input");
       input.select();
       navigator.clipboard?.writeText(input.value).then(() => {
-        showToast("📋 Lien copié ! Colle-le dans WhatsApp/SMS");
+        showToast("📋 Lien copié !");
       }).catch(() => {
         document.execCommand("copy");
         showToast("📋 Lien copié !");
@@ -2004,7 +2503,7 @@
       if (navigator.share) {
         navigator.share({
           title: currentSharePayload.title,
-          text: `Voici ma liste « ${currentSharePayload.title} » :`,
+          text: `Voici « ${currentSharePayload.title} » :`,
           url: currentSharePayload.url
         }).catch(() => {});
       }
@@ -2028,7 +2527,6 @@
       const hash = window.location.hash || "";
       if (!hash.startsWith("#list=")) return;
       const payload = hash.slice(6);
-      // Nettoyer le hash pour éviter de réimporter au rafraîchissement
       history.replaceState(null, "", window.location.pathname + window.location.search);
       processIncomingListPayload(payload);
     }
@@ -2036,11 +2534,20 @@
     function processIncomingListPayload(payload) {
       try {
         const imported = decodeListPayload(payload);
-        saveState(); // Sauvegarde les éventuels nouveaux articles ajoutés au catalogue
 
-        const existing = appState.lists.find(l => l.name.toLowerCase() === imported.name.toLowerCase());
+        if (imported.isCatalogBackup) {
+          saveState();
+          switchView("catalog");
+          showToast(`📦 « ${CATALOG_BACKUP_NAME} » fusionné dans ton catalogue !`);
+          return;
+        }
+
+        saveState();
+
+        const existing = appState.lists.find(
+          l => !l.isCatalogBackup && l.name.toLowerCase() === imported.name.toLowerCase()
+        );
         if (existing) {
-          // Demander si on met à jour ou si on crée une copie
           document.getElementById("conflict-modal-text").textContent =
             `Tu as déjà une liste nommée « ${existing.name} ». Veux-tu la remplacer avec le statut reçu ou créer une nouvelle liste ?`;
 
@@ -2105,7 +2612,6 @@
 
     function computeSteppedQty(currentQty, delta) {
       const str = String(currentQty || "1").trim();
-      // Détecter un nombre au début (ex: "2", "500g", "1 pack")
       const match = str.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
       if (match) {
         const num = parseFloat(match[1].replace(",", "."));
@@ -2138,7 +2644,7 @@
     ========================================================================== */
     loadState();
     populateCategorySelects();
-    renderSavedLists();
+    renderListsTab();
     checkUrlHashForSharedList();
   </script>
 </body>
